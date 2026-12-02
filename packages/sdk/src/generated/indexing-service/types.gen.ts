@@ -108,16 +108,16 @@ export type IndexPublicConfiguration = {
      * Index provider name. Supported providers: `ALGOLIA` (https://www.algolia.com), `BATTERY_INCLUDED` (https://www.batteryincluded.io). Only one provider can be active per tenant at a time.
      */
     provider?: 'ALGOLIA' | 'BATTERY_INCLUDED';
-    /**
-     * Indicates if the configuration is active or not.
-     */
-    active?: boolean;
 };
 
 /**
  * IndexConfiguration
  */
 export type IndexConfiguration = IndexPublicConfiguration & {
+    /**
+     * Indicates if the configuration is active or not.
+     */
+    active?: boolean;
     /**
      * API key used for write purposes. For `BATTERY_INCLUDED`, this key is validated before the configuration is created or updated.
      */
@@ -129,29 +129,46 @@ export type IndexConfiguration = IndexPublicConfiguration & {
      */
     apiUrl?: string;
     /**
-     * Optional list of root product mixin keys to exclude from indexing. When set, the specified mixin keys are omitted from both the non-localized and localized portions of the indexed document. Applies only to the `BATTERY_INCLUDED` provider.
+     * Optional list of mixin names to leave out of the indexed document, for example `internalData`. A listed mixin is left out together with its localized values and its `{mixin}__{site}` overlays. Applies only to the `BATTERY_INCLUDED` provider. Can't be used together with a non-empty `includedMixinPaths`.
      */
     excludedMixinKeys?: Array<string>;
     /**
-     * Optional allowlist of product mixin paths to include in indexing for the `BATTERY_INCLUDED` provider. Patterns are matched against full dot-notation paths rooted at the mixin key, for example `class_EA673_toolsClassification.sk.OnlineIsService_P`.
-     * `*` matches within a single path segment, `**` matches across one or more path segments, and matching is case sensitive.
-     * If a matched path points to an object, the entire subtree under that object is included. When this field is absent or an empty list, path filtering is inactive and existing `excludedMixinKeys` behavior applies.
-     * `includedMixinPaths` and `excludedMixinKeys` are mutually exclusive when `includedMixinPaths` is non-empty. Malformed glob patterns are rejected with a validation error on configuration writes.
+     * Optional list of patterns for the mixins and mixin fields to index. Everything else is left out. Applies only to the `BATTERY_INCLUDED` provider.
+     * Patterns match the paths of the mixins as they are stored on the product, in dot notation that starts with the mixin name, for example `productInfo.badge` or `productInfo__main.badge`. `*` matches any text within one level, and `**` matches one or more levels. Matching is case sensitive and covers the whole path. When a pattern matches an object, everything inside the object is indexed.
+     * When the field is missing or an empty list, all mixins are indexed. Can't be used together with a non-empty `excludedMixinKeys`. An invalid pattern returns `400`.
      */
     includedMixinPaths?: Array<string>;
     /**
      * Optional list of the Emporix data dependencies that BatteryIncluded product indexing calls. Applies only to the `BATTERY_INCLUDED` provider. The Product, Site Settings, and Configuration services are always called and are not listed.
      * `AVAILABILITY` adds availability data, `PRICE` adds prices, and `CUSTOMER_SEGMENT` adds segment IDs to the site-specific data of the indexed document. `FEE` calls the Fee Service, but fee data is not part of the Battery Included document.
      * When this field is not set, the default set `AVAILABILITY`, `PRICE`, and `CUSTOMER_SEGMENT` is used. An empty list means that no optional dependency is called. Values are case sensitive. The stored list is returned as sent. When the field is not set, the response does not contain it, and the default set applies.
-     * A dependency that is not listed is not called for any site. Its condition counts as met, so a site without prices or availability still contributes to the merged document when `PRICE` or `AVAILABILITY` is not listed. Its data is not part of the indexed document or of the `index.item-updated` webhook events. A change takes effect within 10 minutes. For details, see [How to choose the data that BatteryIncluded indexing uses](https://developer.emporix.io/api-documentation/api-guides/configuration/indexing-service/indexing#how-to-choose-the-data-that-batteryincluded-indexing-uses).
+     * A dependency that is not listed is not called for any site. Its condition counts as met, so a site without prices or availability still contributes to the merged document when `PRICE` or `AVAILABILITY` is not listed. Its data is not part of the indexed document or of the `index-item.updated` webhook events. A change takes effect within 10 minutes. For details, see [Choosing the indexed data](https://app.gitbook.com/s/bTY7EwZtYYQYC6GOcdTj/system-management/search/batteryincluded/set-up-indexing#choosing-the-indexed-data).
      */
     enrichments?: Array<'AVAILABILITY' | 'PRICE' | 'CUSTOMER_SEGMENT' | 'FEE'>;
     /**
-     * Optional strategy that defines where BatteryIncluded product indexing writes site-aware mixins. Applies only to the `BATTERY_INCLUDED` provider. A mixin is site-aware when the product has a `{mixin}__{site}` overlay for it, or when the schema file that the product references in `metadata.mixins` has `siteAware: true` at its root.
-     * `FAN_OUT` merges the base mixin with the site's overlay for every site that contributes to the merged document and every other site with an `_product_siteAware` entry, and writes the result to `_product_siteAware.<site>.mixins` and `_product_siteAware.<site>.localeAware.<language>.mixins`. A site without an overlay receives the base mixin. Neither the base mixin nor its overlays are written to `_product.mixins` or `_product_i18n.<language>.mixins`.
-     * `INHERITANCE` keeps the base mixin in `_product.mixins` and `_product_i18n.<language>.mixins`, and writes the merged value to `_product_siteAware.<site>.mixins` and `_product_siteAware.<site>.localeAware.<language>.mixins` only for sites that have an overlay.
-     * Overlay keys in the form `{mixin}__{site}` are not written to the document.
-     * When this field is not set, `FAN_OUT` is used. Values are case sensitive. The stored value is returned as sent. When the field is not set, the response does not contain it. A change takes effect within 10 minutes and applies to each product the next time it is updated or reindexed. To apply it to all products, start a full product reindex after the change takes effect. For details, see [How to choose site-aware mixins indexing for BatteryIncluded](https://developer.emporix.io/api-documentation/api-guides/configuration/indexing-service/indexing#how-to-choose-site-aware-mixins-indexing-for-batteryincluded).
+     * Optional strategy that defines where site-aware mixins are stored in the indexed
+     * document. Applies only to the `BATTERY_INCLUDED` provider. A mixin is site-aware
+     * when the product has an overlay for it, named `{mixin}__{site}`, or when the
+     * mixin's schema file in `metadata.mixins` has `siteAware: true` at its root.
+     *
+     * For each site, the site's overlay, if there is one, is merged into the base
+     * mixin. The result is stored in `_product_siteAware.<site>.mixins`, and its
+     * localized fields in
+     * `_product_siteAware.<site>.localeAware.<language>.mixins`. The strategies differ
+     * in which sites get the result and where the base mixin stays:
+     *
+     * * `FAN_OUT` (default) – every site in the document gets the result, also a site
+     * without an overlay. This covers every site the product is indexed for, plus
+     * any site that has prices, availability, segment IDs, or an overlay. The base
+     * mixin is not stored in `_product` or `_product_i18n`.
+     * * `INHERITANCE` – only sites with an overlay get the result. The base mixin
+     * stays in `_product.mixins` and `_product_i18n.<language>.mixins`.
+     *
+     * Overlays are never stored as separate mixins. Values are case sensitive. When the
+     * field is not set, `FAN_OUT` is used, and the response doesn't contain the field.
+     * A change takes effect within 10 minutes and applies to each product at its next
+     * update or reindex. To apply it to all products, start a full product reindex.
+     * For details, see [Site-aware mixins](https://app.gitbook.com/s/bTY7EwZtYYQYC6GOcdTj/system-management/search/batteryincluded/mixins#site-aware-mixins).
      */
     siteAwareMixinsStrategy?: 'FAN_OUT' | 'INHERITANCE';
 };
@@ -299,6 +316,10 @@ export type PostIndexingCreateConfigErrors = {
      */
     403: ErrorMessage;
     /**
+     * Another provider is already active for the tenant. Only one provider can be active per tenant at a time.
+     */
+    409: ErrorMessage;
+    /**
      * Upstream dependency was unavailable. Details will be provided in the response payload.
      */
     502: ErrorMessage;
@@ -336,6 +357,10 @@ export type DeleteIndexingRemoveConfigData = {
 
 export type DeleteIndexingRemoveConfigErrors = {
     /**
+     * Request was syntactically incorrect. Details will be provided in the response payload.
+     */
+    400: ErrorMessage;
+    /**
      * Given request is unauthorized - the authorization token is invalid or has expired. Details will be provided in the response payload.
      */
     401: {
@@ -350,10 +375,6 @@ export type DeleteIndexingRemoveConfigErrors = {
      * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
      */
     403: ErrorMessage;
-    /**
-     * Resource has not been found.
-     */
-    404: ErrorMessage;
 };
 
 export type DeleteIndexingRemoveConfigError = DeleteIndexingRemoveConfigErrors[keyof DeleteIndexingRemoveConfigErrors];
@@ -388,6 +409,10 @@ export type GetIndexingRetrieveConfigData = {
 
 export type GetIndexingRetrieveConfigErrors = {
     /**
+     * Request was syntactically incorrect. Details will be provided in the response payload.
+     */
+    400: ErrorMessage;
+    /**
      * Given request is unauthorized - the authorization token is invalid or has expired. Details will be provided in the response payload.
      */
     401: {
@@ -402,10 +427,6 @@ export type GetIndexingRetrieveConfigErrors = {
      * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
      */
     403: ErrorMessage;
-    /**
-     * Resource has not been found.
-     */
-    404: ErrorMessage;
 };
 
 export type GetIndexingRetrieveConfigError = GetIndexingRetrieveConfigErrors[keyof GetIndexingRetrieveConfigErrors];
@@ -445,9 +466,9 @@ export type PutIndexingUpdateConfigErrors = {
      */
     403: ErrorMessage;
     /**
-     * Resource has not been found.
+     * Another provider is already active for the tenant. Only one provider can be active per tenant at a time.
      */
-    404: ErrorMessage;
+    409: ErrorMessage;
     /**
      * Upstream dependency was unavailable. Details will be provided in the response payload.
      */
@@ -514,6 +535,10 @@ export type GetIndexingRetrievePublicConfigData = {
 
 export type GetIndexingRetrievePublicConfigErrors = {
     /**
+     * Request was syntactically incorrect. Details will be provided in the response payload.
+     */
+    400: ErrorMessage;
+    /**
      * Given request is unauthorized - the authorization token is invalid or has expired. Details will be provided in the response payload.
      */
     401: {
@@ -524,10 +549,6 @@ export type GetIndexingRetrievePublicConfigErrors = {
             };
         };
     };
-    /**
-     * Resource has not been found.
-     */
-    404: ErrorMessage;
 };
 
 export type GetIndexingRetrievePublicConfigError = GetIndexingRetrievePublicConfigErrors[keyof GetIndexingRetrievePublicConfigErrors];
