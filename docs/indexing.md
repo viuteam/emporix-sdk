@@ -8,15 +8,35 @@ search-index provider configurations and reindex.
 
 ```ts
 const configs = await client.indexing.listConfigurations();
-const algolia = await client.indexing.getConfiguration("algolia");
-await client.indexing.createConfiguration({ provider: "algolia", /* … */ });
-await client.indexing.updateConfiguration("algolia", { /* … */ });
-await client.indexing.deleteConfiguration("algolia");
+const algolia = await client.indexing.getConfiguration("ALGOLIA");
+await client.indexing.createConfiguration({ provider: "ALGOLIA", /* … */ });
+await client.indexing.updateConfiguration("ALGOLIA", { /* … */ });
+await client.indexing.deleteConfiguration("ALGOLIA");
 
 // public (read) configurations
 await client.indexing.listPublicConfigurations();
-await client.indexing.getPublicConfiguration("algolia");
+await client.indexing.getPublicConfiguration("ALGOLIA");
 ```
+
+## Provider names, one active provider, status codes
+
+- **Provider names are case sensitive** — `"ALGOLIA"` or `"BATTERY_INCLUDED"`.
+  Any other value (`"algolia"` included) is answered with `400`, not `404`.
+  That applies to `getConfiguration`, `deleteConfiguration` and
+  `getPublicConfiguration`.
+- **Only one provider can be active per tenant.** `createConfiguration` and
+  `updateConfiguration` fail with `409` while another provider is active —
+  deactivate that one first.
+- **`updateConfiguration` writes the provider in its first argument.** A
+  `provider` inside the body is ignored.
+- **Public configurations carry no `active` flag.** `IndexPublicConfig` lost the
+  field in the 2026-12-02 spec sync; it now exists on `IndexConfig` only, so code
+  that read `publicConfig.active` stops compiling. Read it from
+  `listConfigurations()` (service token) instead.
+- **`includedMixinPaths` and `excludedMixinKeys` are mutually exclusive** when
+  `includedMixinPaths` is non-empty. Patterns start with the mixin name
+  (`productInfo.badge`, `productInfo__main.badge`); an invalid pattern is a
+  `400`.
 
 ## Reindex jobs
 
@@ -54,7 +74,13 @@ and `writeKey` against the search backend **before** it takes effect:
 
 That applies to `createConfiguration`, `updateConfiguration`, `reindex`, and to
 `createReindexJob` when `entityType` is `PRODUCT`. So a `400` from these calls
-is not necessarily a malformed body — check the write key first.
+is not necessarily a malformed body — check the write key first. For
+`createReindexJob`, a stored configuration that cannot be read is a `400` too.
+
+> `reindex()` passed its announced removal date (2026-12-01), but the vendored
+> spec of 2026-12-02 still lists `POST /indexing/{tenant}/reindex` as
+> deprecated. The method stays until upstream removes the path; migrate to
+> `createReindexJob` now.
 
 All methods take an optional trailing `auth` argument (default: the `"backend"`
 service credential set).

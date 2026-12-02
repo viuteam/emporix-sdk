@@ -45,6 +45,11 @@ export interface ListReindexJobsOptions {
  * unreachable the call fails with `502`. Either way nothing is written — so a
  * `400` from these methods can mean the credentials are wrong rather than the
  * request body.
+ *
+ * Provider names are case sensitive: `"ALGOLIA"` or `"BATTERY_INCLUDED"`. Any
+ * other value — `"algolia"` included — is rejected with `400`, not `404`. Only
+ * one provider can be active per tenant: creating or updating a configuration
+ * while another provider is active fails with `409`.
  */
 export class IndexingService {
   static readonly channel = "indexing" as const;
@@ -68,7 +73,10 @@ export class IndexingService {
     });
   }
 
-  /** Create a configuration. Nothing is stored if credential validation fails. */
+  /**
+   * Create a configuration. Nothing is stored if credential validation fails;
+   * `409` when another provider is already active for the tenant.
+   */
   async createConfiguration(input: IndexConfig, auth: AuthContext = SERVICE): Promise<IndexConfigCreated> {
     return this.ctx.http.request<IndexConfigCreated>({
       method: "POST",
@@ -78,7 +86,12 @@ export class IndexingService {
     });
   }
 
-  /** Update a configuration. Left unchanged if credential validation fails. */
+  /**
+   * Update a configuration. Left unchanged if credential validation fails;
+   * `409` when another provider is already active for the tenant. The
+   * `provider` argument decides which configuration is written — a `provider`
+   * inside `input` is ignored.
+   */
   async updateConfiguration(provider: string, input: IndexConfig, auth: AuthContext = SERVICE): Promise<void> {
     await this.ctx.http.request<void>({
       method: "PUT",
@@ -97,7 +110,10 @@ export class IndexingService {
     });
   }
 
-  /** List public indexing configurations. */
+  /**
+   * List public indexing configurations. A public configuration carries no
+   * `active` flag — read {@link listConfigurations} for that.
+   */
   async listPublicConfigurations(auth: AuthContext = SERVICE): Promise<IndexPublicConfig[]> {
     return this.ctx.http.request<IndexPublicConfig[]>({ method: "GET", path: `${this.base()}/public/configurations`, auth });
   }

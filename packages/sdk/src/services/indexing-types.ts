@@ -17,7 +17,11 @@ import type {
 export type IndexConfig = IndexConfiguration;
 /** `POST /configurations` response. */
 export type IndexConfigCreated = IndexCreationResponse;
-/** A public indexing configuration. */
+/**
+ * A public indexing configuration: `provider`, `indexName` and the read-only
+ * search keys. Since the 2026-12-02 spec sync it has no `active` flag — that
+ * lives on {@link IndexConfig} only.
+ */
 export type IndexPublicConfig = IndexPublicConfiguration;
 
 /** A reindex job — tracks the progress of a `FULL` reindex. */

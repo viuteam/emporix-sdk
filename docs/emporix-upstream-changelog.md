@@ -5,6 +5,60 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-02 — availability, indexing-service: locations removed, provider rules
+
+Vendored by the daily sync in viuteam/emporix-sdk#479 (`availability`,
+`indexing-service`). **0 new endpoints, 5 removed, 0 newly deprecated** —
+measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): `availability`
+11/11 and `indexing-service` 10/10 covered, and the remaining uncovered list is
+exactly the documented exclusions.
+
+### Endpoints
+
+- **availability** — the five deprecated location operations are gone:
+  `GET`, `POST`, `PUT /availability/{tenant}/locations/{site}`,
+  `DELETE /availability/{tenant}/locations/{location}` and
+  `POST /availability/{tenant}/search/locations`, together with their schemas
+  (`Location`, `LocationList`, `LocationOrder*`, `LocationSearch`,
+  `GenericLocation`, `ProductLocation*`, `SuccessResponse`). Announced in the
+  [Emporix changelog](https://developer.emporix.io/changelog) on 2026-12-01: the
+  functionality was sunset, there is no replacement. The SDK never wrapped them,
+  so no facade changes. `client.locations` is the unrelated
+  `/customer-management/{tenant}/locations` service and is not affected.
+
+### Fields
+
+- **indexing-service** — `active` moved from `IndexPublicConfiguration` to
+  `IndexConfiguration`. `IndexPublicConfig` (returned by
+  `listPublicConfigurations` / `getPublicConfiguration`) no longer has it; code
+  reading `publicConfig.active` stops compiling. `IndexConfig` still has it.
+- **indexing-service** — `excludedMixinKeys`, `includedMixinPaths` and
+  `siteAwareMixinsStrategy` descriptions rewritten; no type change. The examples
+  now use `productInfo.**`-style patterns.
+
+### Behaviour
+
+- **Indexing: one active provider per tenant.** `POST` and
+  `PUT /indexing/{tenant}/configurations…` return a new `409` when another
+  provider is already active.
+- **Indexing: unknown provider is `400`, not `404`**, on `GET` and `DELETE
+  …/configurations/{provider}` and `GET …/public/configurations/{provider}`.
+  Provider names are case sensitive (`ALGOLIA`, `BATTERY_INCLUDED`), so the
+  lowercase `"algolia"` that `docs/indexing.md` used in its examples was
+  rejected; the examples are fixed.
+- **Indexing: `PUT …/configurations/{provider}` ignores a `provider` in the
+  body** — the path decides.
+- **Indexing: `POST …/reindex-jobs` returns `400` also when the stored
+  configuration cannot be read** (BatteryIncluded, `PRODUCT`).
+- `POST /indexing/{tenant}/reindex` passed its announced removal date
+  (2026-12-01) but is still in the spec as deprecated; `indexing.reindex()`
+  stays until the path is removed.
+- Not from this sync's spec diff, announced 2026-11-26: BatteryIncluded documents
+  of `DYNAMIC_VARIANT` products carry `_product.variantGroupId`. That is the
+  indexed document, not an Indexing Service API field — nothing in the SDK
+  changes.
+
 ## 2026-11-24 — audit-logs-changelog, import-service: cursor paging, 7-day window, XML files
 
 Vendored by the daily sync in viuteam/emporix-sdk#476 (`audit-logs-changelog`,
