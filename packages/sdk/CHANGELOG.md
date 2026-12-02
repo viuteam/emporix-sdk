@@ -1,5 +1,23 @@
 # @viu/emporix-sdk
 
+## 5.2.1
+
+### Patch Changes
+
+- [#480](https://github.com/viuteam/emporix-sdk/pull/480) [`64dda98`](https://github.com/viuteam/emporix-sdk/commit/64dda9860561ebc4c1717b41bfd634e484999fb3) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: availability,indexing-service
+
+- [#480](https://github.com/viuteam/emporix-sdk/pull/480) [`603d208`](https://github.com/viuteam/emporix-sdk/commit/603d208ed1971a576681886c8d63a9047477b6eb) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - docs(sdk): document the indexing provider rules from the 2026-12-02 spec sync
+  
+  `IndexingService` JSDoc and `docs/indexing.md` now describe the new upstream
+  behaviour: provider names are case sensitive and an unknown one is answered with
+  `400` instead of `404`; `createConfiguration` and `updateConfiguration` fail with
+  `409` while another provider is active; `updateConfiguration` ignores a
+  `provider` in the body. `IndexPublicConfig` no longer carries `active` — read it
+  from `IndexConfig` via `listConfigurations()`. The `docs/indexing.md` examples
+  used the lowercase `"algolia"`, which the API rejects; they now use `"ALGOLIA"`.
+
 ## 5.2.0
 
 ### Minor Changes
