@@ -27,7 +27,7 @@ paths:
         - Segments
       operationId: POST-customer-segment-create-segment
       description: |
-        
+
         Creates a new customer segment.
       requestBody:
         content:
@@ -83,7 +83,7 @@ paths:
         '403':
           $ref: '#/components/responses/Common_response_Forbidden_403'
       description: |
-        
+
         Retrieves all customer segments.
       parameters:
         - $ref: '#/components/parameters/qParam'
@@ -135,7 +135,7 @@ paths:
         '403':
           $ref: '#/components/responses/Common_response_Forbidden_403'
       description: |
-        
+
         Returns all customer segments that match provided criteria.
       parameters:
         - $ref: '#/components/parameters/pageSize'
@@ -218,7 +218,7 @@ paths:
           $ref: '#/components/responses/Common_response_NotFound_404'
       operationId: GET-customer-segment-retrieve-segment
       description: |
-        
+
         Retrieves segment with specified ID.
       parameters:
         - $ref: '#/components/parameters/fields'
@@ -266,7 +266,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/contentLanguage'
       description: |
-        
+
         Performs the `UPSERT` operation. If a segment with specified ID exists in the system, then it is updated. If it doesn't exist, a new customer segment is created.
       security:
         - OAuth2:
@@ -318,11 +318,11 @@ paths:
       parameters:
         - $ref: '#/components/parameters/contentLanguage'
       description: |
-        
+
         Performs partial update of a segment.
-        
+
         The patch request consists of set of operation, that should be defined according to [RFC-6902](https://datatracker.ietf.org/doc/html/rfc6902) standard.
-        
+
       security:
         - OAuth2:
             - customersegment.segment_manage
@@ -341,11 +341,11 @@ paths:
         '403':
           $ref: '#/components/responses/Common_response_Forbidden_403'
       description: |
-        
+
         Removes segment with specified ID.
-        
+
         **Important**: If you want to delete a segment that has items or customers assigned to it, you need to set the `forceDelete` query parameter to `true`. In this case, all items and customers assignments will be deleted as well.
-        
+
       security:
         - OAuth2:
             - customersegment.segment_manage
@@ -358,7 +358,7 @@ paths:
         - Segments
       operationId: POST-customer-segment-create-segments-bulk
       description: |
-        
+
         Creates multiple customer segments. The maximum batch size is 200.
 
       security:
@@ -400,7 +400,7 @@ paths:
         - Segments
       operationId: PUT-customer-segment-update-segments-bulk
       description: |
-        
+
         Performs the `UPSERT` operation for multiple customer segments. If a segment with specified ID exists in the system, then it is updated. If it doesn't exist, a new customer segment is created.
 
         The maximum batch size is 200.
@@ -446,13 +446,13 @@ paths:
       parameters:
         - $ref: '#/components/parameters/forceDelete'
       description: |
-        
+
         Removes multiple customer segments. The maximum batch size is 200.
 
         ### The IDs of customer segments for deletion should be defined in the request body as an array of strings.
         #### Example: `["firstId", "secondId", "thirdId"]`
-        
-        
+
+
         **Important**: If you want to delete a segment that has items or customers assigned to it, you need to set the `forceDelete` query parameter to `true`. In this case, all items and customers assignments will be deleted as well.
 
       security:
@@ -485,7 +485,7 @@ paths:
         - Segments
       operationId: POST-customer-segment-check-match
       description: |
-        
+
 
         Checks if the provided items match specified criteria - if ids of the products are assigned directly to one of the provided segments or indirectly through the category assignment. Only items assigned to the active segments will be returned.
       security:
@@ -532,7 +532,7 @@ paths:
       tags:
         - Customers Assignments
       description: |
-        
+
         Retrieves all customer assignments for a given customer segment.
       security:
         - CustomerAccessToken: []
@@ -572,7 +572,7 @@ paths:
       tags:
         - Customers Assignments
       description: |
-        
+
         Returns all customer assignments that match provided criteria.
       security:
         - OAuth2:
@@ -626,7 +626,7 @@ paths:
       tags:
         - Customers Assignments
       description: |
-        
+
         Retrieves a customer with specified customerId assigned to a customer segment.
       security:
         - OAuth2:
@@ -656,7 +656,7 @@ paths:
         - Customers Assignments
       operationId: PUT-customer-segment-update-customer-by-customerId
       description: |
-        
+
         Performs `UPSERT` operation. Updates a customer assigned to a customer segment. A new customer assignment is created if it's not present in the system.
       security:
         - OAuth2:
@@ -688,7 +688,7 @@ paths:
         - Customers Assignments
       operationId: DELETE-customer-segment-remove-customer-by-customerId
       description: |
-        
+
         Removes customer assignment.
       security:
         - OAuth2:
@@ -721,7 +721,7 @@ paths:
       tags:
         - Customers Assignments
       description: |
-        
+
         Retrieves a customer with specified customerId and companyId assigned to a customer segment.
       security:
         - OAuth2:
@@ -751,7 +751,7 @@ paths:
         - Customers Assignments
       operationId: PUT-customer-segment-update-customer
       description: |
-        
+
         Performs `UPSERT` operation. Updates a customer assigned to a customer segment. A new customer assignment is created if it's not present in the system.
       security:
         - OAuth2:
@@ -783,7 +783,7 @@ paths:
         - Customers Assignments
       operationId: DELETE-customer-segment-remove-customer
       description: |
-        
+
         Removes customer assignment.
       security:
         - OAuth2:
@@ -805,7 +805,7 @@ paths:
         - Customers Assignments
       operationId: PUT-customer-segment-update-customers-bulk
       description: |
-        
+
         Performs `UPSERT` operation. Updates multiple customer assignments to a customer segment. The maximum batch size is 200.
 
       security:
@@ -845,7 +845,7 @@ paths:
         - Customers Assignments
       operationId: DELETE-customer-segment-remove-customers-bulk
       description: |
-        
+
         Removes multiple customer assignments to a customer segment. The maximum batch size is 200.
 
         ### The request body for this endpoint is array of objects with `customerId` and `legalEntityId` fields.
@@ -1046,7 +1046,7 @@ paths:
       tags:
         - Items Assignments
       description: |
-        
+
         Retrieves category trees for the customer segments. Category trees are built based on only `active` segments.
       security:
         - CustomerAccessToken: []
@@ -1079,7 +1079,7 @@ paths:
       tags:
         - Items Assignments
       description: |
-        
+
         Retrieves all items assignments for all customer segments.
       security:
         - CustomerAccessToken: []
@@ -1123,7 +1123,7 @@ paths:
       tags:
         - Items Assignments
       description: |
-        
+
         Retrieves all item assignments for a given customer segment.
       security:
         - CustomerAccessToken: []
@@ -1165,7 +1165,7 @@ paths:
       tags:
         - Items Assignments
       description: |
-        
+
         Retrieves all item assignments for a given customer segment.
       security:
         - CustomerAccessToken: []
@@ -1220,7 +1220,7 @@ paths:
       tags:
         - Items Assignments
       description: |
-        
+
         Retrieves an item assignment by specified ID for a given customer segment.
       security:
         - CustomerAccessToken: []
@@ -1254,7 +1254,7 @@ paths:
         - Items Assignments
       operationId: PUT-customer-segment-update-item
       description: |
-        
+
         Performs `UPSERT` operation. Updates an item assignment to a customer segment. A new item assignment is created if it's not present in the system.
       security:
         - OAuth2:
@@ -1286,7 +1286,7 @@ paths:
         - Items Assignments
       operationId: DELETE-customer-segment-remove-item
       description: |
-        
+
         Removes an item assignment.
       security:
         - OAuth2:
@@ -1309,7 +1309,7 @@ paths:
         - Items Assignments
       operationId: PUT-customer-segment-update-items-bulk
       description: |
-        
+
         Performs `UPSERT` operation. Updates multiple item assignments to a customer segments. The maximum batch size is 200.
 
       security:
@@ -1349,7 +1349,7 @@ paths:
         - Items Assignments
       operationId: DELETE-customer-segment-remove-items-bulk
       description: |
-        
+
         Removes multiple customer segments item assignments. The maximum batch size is 200.
 
         * The IDs of items should be defined in the request body as an array of strings.
@@ -1380,7 +1380,7 @@ components:
     CommonSegment:
       type: object
       description: |
-        
+
       allOf:
         - type: object
           properties:
@@ -1439,7 +1439,7 @@ components:
           type: string
           description: |
             A standard query parameter is used to search for specific values. 
-            
+
             See: [Standard Practices - Query parameter](https://developer.emporix.io/api-documentation/standard-practices/q-param)
     SegmentUpdate:
       allOf:
@@ -1489,7 +1489,7 @@ components:
     CustomerAssignmentUpsert:
       type: object
       description: |
-        
+
       properties:
         mixins:
           type: object
@@ -1573,7 +1573,7 @@ components:
     ItemAssignmentUpsert:
       type: object
       description: |
-        
+
       allOf:
         - type: object
           properties:
@@ -1906,7 +1906,7 @@ components:
       name: q
       description:  |
         A standard query parameter is used to search for specific values. 
-        
+
         See: [Standard Practices - Query parameter](https://developer.emporix.io/api-documentation/standard-practices/q-param)
       schema:
         type: string
@@ -1996,7 +1996,7 @@ components:
       required: false
       description: |
         The parameter is utilized for retrieving customer segments for a provided customer.
-        
+
         **NOTE**: This parameter can only be used with `customersegment.segment_read` scope.
     groupId:
       schema:

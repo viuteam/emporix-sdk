@@ -94,7 +94,7 @@ paths:
       summary: Retrieving delivery windows by cart
       description: |-
         Retrieves actual delivery windows for the specified cart.
-        
+
         **NOTE:** In order to properly retrieve delivery windows, the cart must have `countryCode` and `zipCode` specified.
       parameters:
         - $ref: '#/components/parameters/tenant'

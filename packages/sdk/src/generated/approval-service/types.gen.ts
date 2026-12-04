@@ -332,12 +332,6 @@ export type ResourceItem = {
     quantity?: number;
     itemPrice?: ResourceItemPrice;
     /**
-     * YRN which identifies the product.
-     *
-     * @deprecated
-     */
-    itemYrn?: string;
-    /**
      * Line-item identifier (e.g. quote line id).
      */
     itemId?: string;
@@ -353,12 +347,6 @@ export type ResourceItemPrice = {
      * Currency of the price.
      */
     currency?: string;
-    /**
-     * Deprecated; prefer `unitPrice`, `newUnitPrice`, or `calculatedPrice`.
-     *
-     * @deprecated
-     */
-    amount?: number;
     /**
      * Unit net price before adjustments.
      */
@@ -400,12 +388,6 @@ export type Price = {
      * Currency of the price.
      */
     currency?: string;
-    /**
-     * Deprecated; use `netValue`, `grossValue`, and `taxValue` when present.
-     *
-     * @deprecated
-     */
-    amount?: number;
     /**
      * Net value of the price.
      */

@@ -770,7 +770,7 @@ components:
       in: query
       name: sort
       required: false
-      description: "Fields to sort the response data by following order of the parameters from left to right. Can contain multiple fields in the following format:\_field name:sort direction\_separated by a comma. The colon with\_sort direction\_parameter is redundant and descending order is taken only if it is equal to\_desc\_or\_DESC. Ascending order is considered in any other case. Sorting by\_name\_parameter works properly only if the\_Accept-Language\_header is set to a specific language or is empty with default language specified in the configuration service."
+      description: "Fields to sort the response data by following order of the parameters from left to right. Can contain multiple fields in the following format: field name:sort direction separated by a comma. The colon with sort direction parameter is redundant and descending order is taken only if it is equal to desc or DESC. Ascending order is considered in any other case. Sorting by name parameter works properly only if the Accept-Language header is set to a specific language or is empty with default language specified in the configuration service."
       schema:
         type: string
         example: 'name,code:desc'
@@ -820,7 +820,7 @@ components:
       required: false
       schema:
         type: string
-      description: "Filtering by localized fields without language key is possible only when\_`Accept-Language`\_header with correct language is provided or when it is not set at all (in that case default language is taken). For example, when\_`Accept-Language` is set to `en` and the `name` parameter\_is equal to name=Doll, then Dollar should be returned. When\_Accept-Language\_header is set to\_`*`\_filtering by localized fields is possible only when the fields contain a language key. For example, when\_`Accept-Language`\_is set to `*` and `name` parameter is equal to\_name.en=Doll\_then Dollar should be returned. \L"
+      description: "Filtering by localized fields without language key is possible only when `Accept-Language` header with correct language is provided or when it is not set at all (in that case default language is taken). For example, when `Accept-Language` is set to `en` and the `name` parameter is equal to name=Doll, then Dollar should be returned. When Accept-Language header is set to `*` filtering by localized fields is possible only when the fields contain a language key. For example, when `Accept-Language` is set to `*` and `name` parameter is equal to name.en=Doll then Dollar should be returned."
     trait_code_path:
       name: currencyCode
       in: path

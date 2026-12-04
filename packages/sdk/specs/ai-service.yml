@@ -74,7 +74,7 @@ paths:
 
         ***
         Prerequisite: Using the AI service requires an API token, you have to either configure your own OpenAI account, or use the Emporix one. To configure your own OpenAI token, use the configuration service by storing the token under `openAiApiToken` key.  
-        
+
         If you don't provide your own OpenAI token, the Emporix one is used with the following limits: 3 mln input tokens and 1 mln output tokens. When you reach the limit, the next requests are rejected and you have to provide your own OpenAI token.
         Emporix uses the gpt-4o-mini model by default.
         If you want to use your own OpenAI account with a different AI model please contact our [Emporix Support Team](mailto:support@emporix.com) to negotiate the model and usage.
@@ -109,7 +109,7 @@ paths:
 
         ***
         Prerequisite: Using the AI service requires an API token, you have to either configure your own OpenAI account, or use the Emporix one. To configure your own OpenAI token, use the configuration service by storing the token under the `openAiApiToken` key. 
-        
+
         If you don't provide your own OpenAI token, the Emporix one is used with the following limits: 3 mln input tokens and 1 mln output tokens. When you reach the limit, the next requests are rejected and you have to provide your own OpenAI token. 
         Emporix uses the gpt-4o-mini model by default. If you want to use your own OpenAI account with a different AI model, please contact our [Emporix Support Team](mailto:support@emporix.com) to negotiate the model and usage.
       security:
@@ -232,10 +232,10 @@ paths:
                     message: The invoice EIN251131 for order EON1031 has incorrect information.
                     response: |-
                       Dear Customer,
-                      
+
                       We have successfully processed your support request regarding the incorrect information on invoice EIN251131 for order EON1031. Our team has verified the order and customer details, confirming both the order and legal entity were found.
                       Thank you for your patience and cooperation.
-                      
+
                       Best regards,  
                       [Your Support Team]
                     mixins:
@@ -737,7 +737,7 @@ paths:
           $ref: '#/components/responses/403_resp_common'
       description: |-
         Creates an instance of the agent based of the given agent template.
-        
+
         **Info:** Only active templates can be cloned.
       security:
         - OAuth2:
@@ -950,7 +950,7 @@ paths:
           $ref: '#/components/responses/404_resp_common'
       description: |-
         Deletes agent by given ID.
-        
+
         ***Important***: If an agent is being used by another agent as collaboration agent then delete operation is not possible without `force` flag set to `true`.
       security:
         - OAuth2:
@@ -1237,7 +1237,7 @@ paths:
           $ref: '#/components/responses/404_resp_common'
       description: |-
         Deletes tool by given ID.
-        
+
         ***Important***: If tool is being used by an agent then delete operation is not possible without `force` flag set to `true`.
       security:
         - OAuth2:
@@ -1384,7 +1384,7 @@ paths:
       description: |-
         Updates or creates a specified token by replacing all of its existing data with data from the request body.
         If the `metadata.version` is provided then optimistic locking is enabled and version must match the version in the database.
-        
+
         **Important**: The `value` field cannot be updated, once created token cannot change `value` field.
       security:
         - OAuth2:
@@ -1413,7 +1413,7 @@ paths:
           - `add` (adding an item to the items list)
           - `remove` (removing an item from the items list)
           - `replace` (replacing an item with given ID with new definition)
-        
+
         **Important**: The `value` field cannot be updated, once created token cannot change `value` field.
       security:
         - OAuth2:
@@ -1438,8 +1438,8 @@ paths:
           $ref: '#/components/responses/403_resp_common'
       description: |-
         Deletes tokens by given ID.
-        
-        
+
+
         ***Important***: If a token is being used by an agent or by an MCP server, then delete operation is not possible without `force` flag set to `true`.
       security:
         - OAuth2:
@@ -1862,7 +1862,7 @@ paths:
       description: |-
         Updates or creates a specified MCP server by replacing all of its existing data with data from the request body.
         If the `metadata.version` is provided, then optimistic locking is enabled and version must match the version in the database.
-        
+
         ***Important***: If MCP server is being used by an enabled agent then disabling MCP is not possible without `force` flag set to `true`. Only then the agent and MCP server are disabled.
 
         The `type: dynamic` value and its `tools` definitions are in preview. When upserting an enabled dynamic MCP server, each tool's `config.invocation.functionId` is validated against the Automation service. The request returns `400` when a referenced function does not exist on the tenant.
@@ -1899,7 +1899,7 @@ paths:
           - `add` (adding an item to the items list)
           - `remove` (removing an item from the items list)
           - `replace` (replacing an item with given ID with new definition)
-        
+
         ***Important***: If an MCP server is being used by an enabled agent then disabling MCP is not possible without `force` flag set to `true`. Only then the agent and MCP server are disabled.
       security:
         - OAuth2:
@@ -1926,7 +1926,7 @@ paths:
           $ref: '#/components/responses/404_resp_common'
       description: |-
         Deletes MCP server by given ID. 
-        
+
         ***Important***: If MCP server is being used by an agent then delete operation is not possible without `force` flag set to `true`.
       security:
         - OAuth2:
@@ -4855,7 +4855,7 @@ components:
           type: string
           description: |
             A standard query parameter is used to search for specific values. 
-            
+
             See: [Standard Practices - Query parameter](https://developer.emporix.io/api-documentation/standard-practices/q-param)
     AgentFromTemplateRequest:
       allOf:

@@ -32,17 +32,21 @@ export type QuoteItemUpdatePriceRow = {
      */
     priceId?: string;
     /**
+     * Defines if the price is from the catalog or entered by hand. A price without `priceId` must have the `EXTERNAL` type.
+     */
+    type?: 'INTERNAL' | 'EXTERNAL';
+    /**
      * The effective unit price of the product
      */
-    unitePrice?: number;
+    unitPrice?: number;
     /**
      * The total net value for the entire quantity of the item.
      */
     totalNetValue?: number;
     /**
-     * The tax information of the item.
+     * The tax information of the item. Optional for a price without `priceId`; when sent, `taxClass` must not be blank.
      */
-    tax: {
+    tax?: {
         /**
          * The matched tax class of the item.
          */
@@ -59,18 +63,19 @@ export type QuoteItemUpdatePriceRow = {
  */
 export type QuoteUpdateStatus = {
     /**
-     * The status value of the code.
+     * The status value that the client requests. Statuses that the service sets itself (`AWAITING`, `CREATING` and `EXPIRED`) cannot be requested by the client; a request to change the status to one of them fails with the `400` status code.
      */
-    value: string;
+    value: 'OPEN' | 'IN_PROGRESS' | 'ACCEPTED' | 'DECLINED' | 'DECLINED_BY_MERCHANT';
     /**
      * The comment to the status.
      */
     comment?: string;
     /**
      * The ID of the quote reason. Can be provided only in following scenarios:
-     * - when changing state from OPEN to IN_PROGRESS - quote reason has to be of CHANGE type
-     * - when changing state from OPEN to DECLINED - quote reason has to be of DECLINE type
-     * - when changing state from IN_PROGRESS to DECLINED_BY_MERCHANT - quote reason has to be of DECLINE type
+     * - when a customer changes state from OPEN to IN_PROGRESS - quote reason is required and has to be of CHANGE type
+     * - when an employee changes state from OPEN or CREATING to IN_PROGRESS - quote reason is optional; if provided, it has to be of CHANGE type
+     * - when changing state from OPEN to DECLINED - quote reason is required and has to be of DECLINE type
+     * - when changing state from IN_PROGRESS or AWAITING to DECLINED_BY_MERCHANT - quote reason is required and has to be of DECLINE type
      */
     quoteReasonId?: string;
 };
@@ -81,6 +86,13 @@ export type ErrorResponse = {
     status: string;
     message: string;
     details?: Array<string>;
+    /**
+     * Machine-readable code of the error. Present only for the quote completeness checks, which run when the status is changed to `OPEN` or `ACCEPTED`, and when a change would leave an `OPEN` quote incomplete:
+     * - `QUOTE_ITEMS_WITHOUT_PRICE` - an item has no price.
+     * - `QUOTE_ADDRESS_MISSING` - the quote has no billing or shipping address.
+     * - `QUOTE_ITEMS_WITHOUT_TAX_CLASS` - an item with an `EXTERNAL` price or product has no tax class, so the tax cannot be calculated.
+     */
+    errorCode?: 'QUOTE_ITEMS_WITHOUT_PRICE' | 'QUOTE_ADDRESS_MISSING' | 'QUOTE_ITEMS_WITHOUT_TAX_CLASS';
 };
 
 /**
@@ -118,7 +130,7 @@ export type QuoteItemUpdate = {
         quantity?: number;
         unitCode?: string;
     };
-    price: QuoteItemUpdatePriceRow;
+    price?: QuoteItemUpdatePriceRow;
     product: {
         productId?: string;
     };
@@ -323,9 +335,7 @@ export type QuoteResponse = {
          * Comment relating to the status.
          */
         comment?: string;
-        quoteReason?: QuoteReasonResponse & {
-            [key: string]: unknown;
-        };
+        quoteReason?: QuoteReasonResponse;
     };
     /**
      * The date until which the quote is valid and can be accepted by the customer.
@@ -340,8 +350,18 @@ export type QuoteResponse = {
          */
         employeeComment?: string;
     };
-    billingAddress?: AddressResponse;
-    shippingAddress?: AddressResponse;
+    /**
+     * The billing address of the quote. Absent or `null` when the quote has no billing address.
+     */
+    billingAddress?: AddressResponse | null;
+    /**
+     * The shipping address of the quote. Absent or `null` when the quote has no shipping address.
+     */
+    shippingAddress?: AddressResponse | null;
+    /**
+     * Calculated on read. It is `true` while any item of the quote has no price. The total values of the quote then include only the items with a price.
+     */
+    readonly incompletePricing?: boolean;
     /**
      * The calculated total price details.
      */
@@ -355,11 +375,11 @@ export type QuoteResponse = {
          */
         netValue?: number;
         /**
-         * The total gross value.
+         * The total gross value. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
          */
         grossValue?: number;
         /**
-         * The amount of the tax for the total price.
+         * The amount of the tax for the total price. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
          */
         taxValue?: number;
     };
@@ -376,11 +396,11 @@ export type QuoteResponse = {
          */
         netValue?: number;
         /**
-         * The subtotal gross value.
+         * The subtotal gross value. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
          */
         grossValue?: number;
         /**
-         * The subtotal tax value.
+         * The subtotal tax value. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
          */
         taxValue?: number;
     };
@@ -418,6 +438,10 @@ export type QuoteResponse = {
         methodName?: {
             [key: string]: string;
         };
+        /**
+         * Tax rate applied to the shipping cost.
+         */
+        taxRate?: number;
     };
     /**
      * A list of quote items.
@@ -426,7 +450,11 @@ export type QuoteResponse = {
         /**
          * The ID of the quote item used for patch operations on the item.
          */
-        id?: string;
+        itemId?: string;
+        /**
+         * Calculated on read. `MISSING` for an item without a price, `PRICED` otherwise.
+         */
+        readonly priceStatus?: 'MISSING' | 'PRICED';
         /**
          * The attribute contains details about the item quantity.
          */
@@ -441,7 +469,7 @@ export type QuoteResponse = {
             unitCode?: string;
         };
         /**
-         * Item price details.
+         * Item price details. Absent or `null` for an item without a price.
          */
         price?: {
             /**
@@ -452,6 +480,18 @@ export type QuoteResponse = {
              * The ID of the price that was initially assigned to the item.
              */
             priceId?: string;
+            /**
+             * The ID of the price list the price belongs to, when it belongs to any.
+             */
+            priceListId?: string;
+            /**
+             * The currency of the price.
+             */
+            currency?: string;
+            /**
+             * Defines whether the price includes tax.
+             */
+            includesTax?: boolean;
             /**
              * The original unit price of the item that is copied from the initial price.
              */
@@ -505,7 +545,7 @@ export type QuoteResponse = {
                     [key: string]: unknown;
                 };
             };
-        };
+        } | null;
         /**
          * Product details.
          */
@@ -518,15 +558,6 @@ export type QuoteResponse = {
              * The ID of the product or variant assigned to the quote item.
              */
             productId?: string;
-            /**
-             * This attribute contains the product name language map.
-             *
-             * **NOTE**:
-             * After the item has been added to the quote, the product name language map attribute is automatically populated.
-             */
-            name?: {
-                [key: string]: unknown;
-            };
             /**
              * This attribute comprises the product media information and is automatically populated upon the creation of the quote.
              */
@@ -543,12 +574,6 @@ export type QuoteResponse = {
                  * The url to the product media.
                  */
                 url?: string;
-            };
-            /**
-             * Map of key-value pairs that associates tax classes with locations (countries).
-             */
-            taxClasses?: {
-                [key: string]: unknown;
             };
             /**
              * Mixins request.
@@ -677,7 +702,7 @@ export type QuoteCreateRequest = {
      */
     companyName?: string;
     /**
-     * Identifier of the legal entity assigned to `billingAddressId`. When present, this value is used instead of `companyName`.
+     * Identifier of the legal entity assigned to `billingAddressId` (when the quote has a billing address). When present, this value is used instead of `companyName`.
      */
     legalEntityId?: string;
     /**
@@ -689,18 +714,18 @@ export type QuoteCreateRequest = {
      */
     currency: string;
     /**
-     * For B2B customers, it represents the location which should specify the billing address. For B2C customers, it represents identifier of customer's billing address.
+     * For B2B customers, it represents the location which should specify the billing address. For B2C customers, it represents identifier of customer's billing address. Required unless `legalEntityId` is set. When it is set, both address IDs can be omitted, `null`, or empty. Send both or neither.
      */
-    billingAddressId: string;
+    billingAddressId?: string;
     /**
-     * For B2B customers, it represents the location which should specify the shipping address. For B2C customers, it represents identifier of customer's shipping address.
+     * For B2B customers, it represents the location which should specify the shipping address. For B2C customers, it represents identifier of customer's shipping address. Required unless `legalEntityId` is set. When it is set, both address IDs can be omitted, `null`, or empty. Send both or neither.
      */
-    shippingAddressId: string;
+    shippingAddressId?: string;
     /**
      * The date until which the quote is valid for the customer. After this date, the quote cannot be approved and transformed into order by the customer.
      */
     validTo?: string;
-    shipping?: QuoteShipping;
+    shipping?: QuoteShippingRequest;
     /**
      * Quote items.
      */
@@ -718,9 +743,9 @@ export type QuoteCreateRequest = {
              */
             quantity: number;
             /**
-             * The unit of the quantity as defined in the Unit Handling Service.
+             * The unit of the quantity as defined in the Unit Handling Service. Required for an item with a price from the catalog (with `priceId`).
              */
-            unitCode: string;
+            unitCode?: string;
         };
         /**
          * Product reference.
@@ -776,17 +801,17 @@ export type QuoteCreateRequest = {
             };
         };
         /**
-         * Matched price of the product.
+         * Matched price of the product. The price can be omitted; the item then has no price until one is added. The required fields depend on the price source. A price with `priceId` requires `tax`, and a price without it requires `totalNetValue`.
          */
         price?: {
             /**
-             * Defines if price is internal or external. If the price is internal, it's taken from the Emporix Price Service. If the price is external, it's a custom price from external system.
+             * Defines if price is internal or external. If the price is internal, it's taken from the Emporix Price Service. If the price is external, it's a custom price from external system. A price without `priceId` must have the `EXTERNAL` type.
              */
             type?: 'INTERNAL' | 'EXTERNAL';
             /**
-             * ID of the matched price. Required only for type=`INTERNAL`.
+             * ID of the matched price from the catalog. Without it, the price is entered by hand and must have the `EXTERNAL` type and `totalNetValue`.
              */
-            priceId: string;
+            priceId?: string;
             /**
              * Identifier of price list. The field should be populated only in case when the price belongs to any price list.
              */
@@ -794,23 +819,23 @@ export type QuoteCreateRequest = {
             /**
              * Effective unit price of the product.
              */
-            unitPrice: number;
+            unitPrice?: number;
             /**
-             * Total net value for the entire quantity of the item.
+             * Total net value for the entire quantity of the item. Required for a price without `priceId`.
              */
-            totalNetValue: number;
+            totalNetValue?: number;
             /**
-             * Tax information of the item.
+             * Tax information of the item. Required for a price with `priceId`; optional for a price without it.
              */
-            tax: {
+            tax?: {
                 /**
-                 * Matched tax class of the item.
+                 * Matched tax class of the item. It must not be blank.
                  */
                 taxClass: string;
                 /**
                  * Tax rate of the item.
                  */
-                taxRate: number;
+                taxRate?: number;
             };
         };
         /**
@@ -862,7 +887,7 @@ export type QuoteShipping = {
     /**
      * Net value of the shipping cost.
      */
-    value?: number;
+    value: number;
     /**
      * Shipping method's unique identifier.
      */
@@ -875,6 +900,28 @@ export type QuoteShipping = {
      * Tax code of the shipping method.
      */
     shippingTaxCode?: string;
+};
+
+/**
+ * The shipping cost of the quote, sent when the quote is created.
+ */
+export type QuoteShippingRequest = {
+    /**
+     * Net value of the shipping cost.
+     */
+    value: number;
+    /**
+     * Shipping method's unique identifier.
+     */
+    methodId: string;
+    /**
+     * Shipping zone identifier.
+     */
+    zoneId: string;
+    /**
+     * Tax code of the shipping method.
+     */
+    shippingTaxCode: string;
 };
 
 /**
@@ -895,7 +942,7 @@ export type QuoteUpdateRequest = Array<{
     /**
      * JSON Pointer path of the quote field to update. The `/companyName` value is deprecated; use `/legalEntityId` instead.
      */
-    path: '/status' | '/validTo' | '/comment' | '/billingAddressId' | '/shippingAddressId' | '/companyName' | '/legalEntityId' | '/customerId' | '/shipping' | '/restriction' | '/items' | '/items/{itemId}' | '/items/{itemId}/price' | '/items/{itemId}/mixins/{mixinsPath}' | '/items/{itemId}/metadata/mixins/{mixinsPath}' | '/items/{itemId}/product/mixins/{mixinsPath}' | '/items/{itemId}/product/metadata/mixins/{mixinsPath}' | '/mixins/{mixinsPath}' | '/metadata/{mixinsPath}';
+    path: '/status' | '/validTo' | '/comment' | '/billingAddressId' | '/shippingAddressId' | '/companyName' | '/legalEntityId' | '/customerId' | '/shipping' | '/restriction' | '/customerReference' | '/customerComment' | '/items' | '/items/{itemId}' | '/items/{itemId}/price' | '/items/{itemId}/mixins/{mixinsPath}' | '/items/{itemId}/metadata/mixins/{mixinsPath}' | '/items/{itemId}/product/mixins/{mixinsPath}' | '/items/{itemId}/product/metadata/mixins/{mixinsPath}' | '/mixins/{mixinsPath}' | '/metadata/{mixinsPath}';
     value?: QuoteUpdateValues;
 }>;
 
@@ -918,7 +965,7 @@ export type QuoteHistory = Array<{
     /**
      * Path that indicates on which element the update has been executed.
      */
-    path?: '/quote' | '/status' | '/validTo' | '/comment' | '/billingAddressId' | '/shippingAddressId' | '/companyName' | '/legalEntityId' | '/customerId' | '/shipping' | '/restriction' | '/items' | '/items/{itemId}' | '/items/{itemId}/price' | '/items/{itemId}/mixins/{mixinsPath}' | '/items/{itemId}/metadata/mixins/{mixinsPath}' | '/items/{itemId}/product/mixins/{mixinsPath}' | '/items/{itemId}/product/metadata/mixins/{mixinsPath}' | '/mixins/{mixinsPath}' | '/metadata/{mixinsPath}';
+    path?: '/quote' | '/status' | '/validTo' | '/comment' | '/billingAddressId' | '/shippingAddressId' | '/companyName' | '/legalEntityId' | '/customerId' | '/shipping' | '/restriction' | '/customerReference' | '/customerComment' | '/items' | '/items/{itemId}' | '/items/{itemId}/price' | '/items/{itemId}/mixins/{mixinsPath}' | '/items/{itemId}/metadata/mixins/{mixinsPath}' | '/items/{itemId}/product/mixins/{mixinsPath}' | '/items/{itemId}/product/metadata/mixins/{mixinsPath}' | '/mixins/{mixinsPath}' | '/metadata/{mixinsPath}';
     newValue?: QuoteUpdateValues & {
         [key: string]: unknown;
     };
@@ -970,7 +1017,7 @@ export type QuoteCreateFromCartRequest = {
      * For B2B customers, it represents the location which should specify the shipping address. For B2C customers, it represents identifier of customer's shipping address.
      */
     shippingAddressId?: string;
-    shipping?: QuoteShipping;
+    shipping?: QuoteShippingRequest;
     /**
      * Customer-provided reference stored on the quote.
      */
@@ -979,6 +1026,405 @@ export type QuoteCreateFromCartRequest = {
      * Customer-provided comment stored on the quote.
      */
     customerComment?: string;
+};
+
+export type QuoteResponseWritable = {
+    /**
+     * Quote ID
+     *
+     * **NOTE**:
+     * If not specified during creation, this attribute is automatically generated. It is also possible to assign a custom ID.
+     */
+    id?: string;
+    /**
+     * Business model of the quote.
+     */
+    businessModel?: 'B2B' | 'B2C';
+    /**
+     * Customer-provided reference stored on the quote.
+     */
+    customerReference?: string;
+    /**
+     * Customer-provided comment stored on the quote.
+     */
+    customerComment?: string;
+    /**
+     * This attribute contains details about the customer for whom the quote was created.
+     */
+    customer?: {
+        /**
+         * The ID of the customer for whom the quote was created.
+         */
+        customerId?: string;
+        /**
+         * Customer's first name
+         *
+         * **NOTE**:
+         * This attribute is filled automatically after the quote is created.
+         */
+        firstName?: string;
+        /**
+         * Customer's last name
+         *
+         * **NOTE**:
+         * This attribute is filled automatically after the quote is created.
+         */
+        lastName?: string;
+        /**
+         * Customer's contact email
+         *
+         * **NOTE**:
+         * This attribute is filled automatically after the quote is created.
+         */
+        contactEmail?: string;
+    };
+    /**
+     * This attribute contains details about the employee that is processing the quote.
+     */
+    employee?: {
+        /**
+         * The ID of the employee that is processing the quote.
+         */
+        employeeId?: string;
+        /**
+         * Employee's first name
+         *
+         * **NOTE**:
+         * This attribute is filled automatically after the quote is created or the employee ID is updated.
+         */
+        firstName?: string;
+        /**
+         * Employee's last name.
+         *
+         * **NOTE**:
+         * This attribute is filled automatically after the quote is created or the employee ID is updated.
+         */
+        lastName?: string;
+    };
+    /**
+     * The ID of the cart from which the quote was created (not available when the quote was created manually)
+     */
+    cartId?: string;
+    /**
+     * Identifier of the legal entity linked to the quote.
+     */
+    legalEntityId?: string;
+    /**
+     * **This field is deprecated**. Use `legalEntityId` to identify the company. The object remains populated for compatibility and contains the company name stored on the quote.
+     *
+     * @deprecated
+     */
+    company?: {
+        /**
+         * The company name for which the quote was created.
+         */
+        name?: string;
+    };
+    /**
+     * The site code for which the quote was created
+     */
+    siteCode?: string;
+    /**
+     * The ID of the order which was created based on the quote. The order is created and assigned to the quote when status of the quote transitions to `ACCEPTED`.
+     */
+    orderId?: string;
+    /**
+     * The currency of the quote prices.
+     */
+    currency?: string;
+    /**
+     * The status of the quote.
+     */
+    status?: {
+        /**
+         * The status value of the quote.
+         */
+        value?: string;
+        /**
+         * Comment relating to the status.
+         */
+        comment?: string;
+        quoteReason?: QuoteReasonResponse;
+    };
+    /**
+     * The date until which the quote is valid and can be accepted by the customer.
+     */
+    validTo?: string;
+    /**
+     * Employee and customer comments.
+     */
+    comment?: {
+        /**
+         * Employee comment
+         */
+        employeeComment?: string;
+    };
+    /**
+     * The billing address of the quote. Absent or `null` when the quote has no billing address.
+     */
+    billingAddress?: AddressResponse | null;
+    /**
+     * The shipping address of the quote. Absent or `null` when the quote has no shipping address.
+     */
+    shippingAddress?: AddressResponse | null;
+    /**
+     * The calculated total price details.
+     */
+    totalPrice?: {
+        /**
+         * Currency of the value.
+         */
+        currency?: string;
+        /**
+         * The total net value.
+         */
+        netValue?: number;
+        /**
+         * The total gross value. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
+         */
+        grossValue?: number;
+        /**
+         * The amount of the tax for the total price. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
+         */
+        taxValue?: number;
+    };
+    /**
+     * The calculated quote subtotal price.
+     */
+    subtotalPrice?: {
+        /**
+         * Currency of the value.
+         */
+        currency?: string;
+        /**
+         * The subtotal net value.
+         */
+        netValue?: number;
+        /**
+         * The subtotal gross value. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
+         */
+        grossValue?: number;
+        /**
+         * The subtotal tax value. Not present while the tax cannot be calculated, that is, without a shipping address or when an item with an `EXTERNAL` price or product has no tax class.
+         */
+        taxValue?: number;
+    };
+    /**
+     * Tax aggregation of the total price.
+     */
+    taxAggregate?: {
+        lines?: Array<{
+            /**
+             * The tax code.
+             */
+            name?: string;
+            /**
+             * The amount of the tax.
+             */
+            amount?: number;
+            /**
+             * The tax rate.
+             */
+            rate?: number;
+            /**
+             * The total taxable amount.
+             */
+            taxable?: number;
+        }>;
+    };
+    shipping?: QuoteShipping & {
+        /**
+         * Gross value of the shipping cost.
+         */
+        grossValue?: number;
+        /**
+         * Localized name of the shipping method selected by the customer.
+         */
+        methodName?: {
+            [key: string]: string;
+        };
+        /**
+         * Tax rate applied to the shipping cost.
+         */
+        taxRate?: number;
+    };
+    /**
+     * A list of quote items.
+     */
+    items?: Array<{
+        /**
+         * The ID of the quote item used for patch operations on the item.
+         */
+        itemId?: string;
+        /**
+         * The attribute contains details about the item quantity.
+         */
+        quantity?: {
+            /**
+             * The quantity of the item that is used for the price calculation.
+             */
+            quantity?: number;
+            /**
+             * The unit code of the quantity (it must be one of the units defined in the Unit Handling Service).
+             */
+            unitCode?: string;
+        };
+        /**
+         * Item price details. Absent or `null` for an item without a price.
+         */
+        price?: {
+            /**
+             * Defines if product is external or internal. If the product is internal, it's taken from the Emporix Product Service. If the price is external, it's a custom product from external system.
+             */
+            type?: 'INTERNAL' | 'EXTERNAL';
+            /**
+             * The ID of the price that was initially assigned to the item.
+             */
+            priceId?: string;
+            /**
+             * The ID of the price list the price belongs to, when it belongs to any.
+             */
+            priceListId?: string;
+            /**
+             * The currency of the price.
+             */
+            currency?: string;
+            /**
+             * Defines whether the price includes tax.
+             */
+            includesTax?: boolean;
+            /**
+             * The original unit price of the item that is copied from the initial price.
+             */
+            unitPrice?: number;
+            /**
+             * The new unit price that is auto-calculated based on provided `quantity` and `totalNetValue` values.
+             */
+            newUnitPrice?: number;
+            /**
+             * The difference in percentage between `unitPrice` and `newUnitPrice`.
+             */
+            discount?: number;
+            /**
+             * The total net price of the item that is initially based on the provided price, but it can be overridden to allow for a merchant discount.
+             */
+            totalNetValue?: number;
+            /**
+             * This attribute contains information about the calculated item tax.
+             */
+            tax?: {
+                /**
+                 * The tax class assigned to the item is initially copied from the initial price.
+                 */
+                taxClass?: string;
+                /**
+                 * The tax rate that is copied from the initial price.
+                 */
+                taxRate?: number;
+                /**
+                 * The auto-calculated item net and gross prices
+                 */
+                prices?: {
+                    grossValue?: number;
+                    netValue?: number;
+                };
+            };
+            /**
+             * Mixins request.
+             */
+            mixins?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Metadata request.
+             */
+            metadata?: {
+                /**
+                 * Links to the mixin schemas.
+                 */
+                mixins?: {
+                    [key: string]: unknown;
+                };
+            };
+        } | null;
+        /**
+         * Product details.
+         */
+        product?: {
+            /**
+             * Defines if product is external or internal. If the product is internal, it's taken from the Emporix Product Service. If the price is external, it's a custom product from external system.
+             */
+            type?: 'INTERNAL' | 'EXTERNAL';
+            /**
+             * The ID of the product or variant assigned to the quote item.
+             */
+            productId?: string;
+            /**
+             * This attribute comprises the product media information and is automatically populated upon the creation of the quote.
+             */
+            media?: {
+                /**
+                 * ID of the media.
+                 */
+                id?: string;
+                /**
+                 * The content type of the media. For example: `image/jpg`.
+                 */
+                contentType?: string;
+                /**
+                 * The url to the product media.
+                 */
+                url?: string;
+            };
+            /**
+             * Mixins request.
+             */
+            mixins?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Metadata request.
+             */
+            metadata?: {
+                /**
+                 * Links to the mixin schemas.
+                 */
+                mixins?: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+    }>;
+    /**
+     * Mixins request.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Quote metadata details.
+     */
+    metadata?: {
+        /**
+         * Links to the mixin schemas.
+         */
+        mixins?: {
+            [key: string]: unknown;
+        };
+        /**
+         * Version of the quote that is used for the optimistic locking handling.
+         */
+        version?: number;
+        /**
+         * Quote creation timestamp.
+         */
+        createdAt?: string;
+        /**
+         * Quote modification timestamp.
+         */
+        modifiedAt?: string;
+    };
+    restriction?: Restriction;
 };
 
 /**
@@ -1322,6 +1768,63 @@ export type PostQuoteGenerateQuotePdfResponses = {
 
 export type PostQuoteGenerateQuotePdfResponse = PostQuoteGenerateQuotePdfResponses[keyof PostQuoteGenerateQuotePdfResponses];
 
+export type PostQuoteSendQuoteToCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Your Emporix tenant name.
+         *
+         * **Note**: The tenant name should always be written in lowercase.
+         *
+         */
+        tenant: string;
+        /**
+         * Quote unique identifier generated when the quote is created.
+         *
+         */
+        quoteId: string;
+    };
+    query?: never;
+    url: '/quote/{tenant}/quotes/{quoteId}/send';
+};
+
+export type PostQuoteSendQuoteToCustomerErrors = {
+    /**
+     * The quote is not in the `IN_PROGRESS` status.
+     */
+    400: ErrorResponse;
+    /**
+     * Given request is unauthorized - the authorization token is invalid or has expired. It usually means that tenant from the token does not match tenant from path.
+     */
+    401: {
+        fault?: {
+            faultstring?: string;
+            detail?: {
+                errorcode?: string;
+            };
+        };
+    };
+    /**
+     * Permission denied due to insufficient rights. This may happen when request does not contain sufficient scopes for given query values.
+     */
+    403: ErrorResponse;
+    /**
+     * Given resource cannot be found.
+     */
+    404: ErrorResponse;
+};
+
+export type PostQuoteSendQuoteToCustomerError = PostQuoteSendQuoteToCustomerErrors[keyof PostQuoteSendQuoteToCustomerErrors];
+
+export type PostQuoteSendQuoteToCustomerResponses = {
+    /**
+     * The request was successful. The request to send the quote to the customer was accepted; the quote is not changed.
+     */
+    204: void;
+};
+
+export type PostQuoteSendQuoteToCustomerResponse = PostQuoteSendQuoteToCustomerResponses[keyof PostQuoteSendQuoteToCustomerResponses];
+
 export type GetQuoteRetrieveQuoteHistoryData = {
     body?: never;
     headers?: {
@@ -1525,14 +2028,9 @@ export type PatchQuoteUpdateQuoteData = {
 
 export type PatchQuoteUpdateQuoteErrors = {
     /**
-     * Unsupported content language provided.
+     * Bad Request
      */
-    400: {
-        code?: number;
-        status?: string;
-        message?: string;
-        details?: Array<string>;
-    };
+    400: ErrorResponse;
     /**
      * Given request is unauthorized - the authorization token is invalid or has expired. It usually means that tenant from the token does not match tenant from path.
      */

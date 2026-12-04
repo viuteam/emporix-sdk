@@ -4,7 +4,7 @@ info:
   version: ''
   description: |
     The Customer Management service allows you to manage customers in your system.
-    
+
     **Key Features**:
       * Upsert support that enables seamless updates and inserts.
   contact:
@@ -972,13 +972,13 @@ components:
         type: string
         description: |
           Access control identifier that determines who can view or manage the Legal Entity.
-          
+
           **Purpose**: Restricts Legal Entity visibility based on scope permissions. Only users/applications 
           with matching restrictions scopes can access Legal Entities with a specific restrictions value.
-          
+
           **Access Control**:
           - *Reading*: Users can only query and view Legal Entities whose `restrictions` value matches one of their authorized restrictions.
-          
+
           **Validation**: The value must exist in the tenant's configured list of valid restrictions.
         example: "DE"
     legalEntityCreate:
@@ -2030,7 +2030,7 @@ components:
       in: query
       name: sort
       required: false
-      description: "Fields to sort the response data by following order of the parameters from left to right. Can contain multiple fields in format:\_field name:sort direction\_separated by a comma. The colon with\_sort direction\_parameter is redundant and descending order is taken only if it is equal to\_desc\_or\_DESC. Ascending order is considered in any other case."
+      description: "Fields to sort the response data by following order of the parameters from left to right. Can contain multiple fields in format: field name:sort direction separated by a comma. The colon with sort direction parameter is redundant and descending order is taken only if it is equal to desc or DESC. Ascending order is considered in any other case."
       schema:
         type: string
         example: 'name,metadata.createdAt:desc'

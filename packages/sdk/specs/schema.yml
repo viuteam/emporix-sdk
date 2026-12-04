@@ -299,7 +299,7 @@ paths:
         - name: type
           in: query
           description: |
-            Filters schemas by type. Possible types to specify, AVAILABILITY, CART, CART_ITEM, CATEGORY, COMPANY, COUPON, CUSTOMER, CUSTOMER_ADDRESS, LOCATION, ORDER, ORDER_ENTRY, PRODUCT, QUOTE, RETURN, PRICE_LIST, SITE, CUSTOM_ENTITY, VENDOR, VENDOR_LOCATION, MEDIA. When the newest version of the schema is of different type than the previous one and the previous one matches the type specified in this query param, then the previous version is returned.
+            Filters schemas by type. Possible types to specify, AVAILABILITY, CART, CART_ITEM, CATEGORY, COMPANY, COUPON, CUSTOMER, CUSTOMER_ADDRESS, LOCATION, ORDER, ORDER_ENTRY, PRODUCT, QUOTE, RETURN, PRICE_LIST, SITE, CUSTOM_ENTITY, VENDOR, VENDOR_LOCATION, MEDIA, CATALOG, BRAND, LABEL, CLASSIFICATION. When the newest version of the schema is of different type than the previous one and the previous one matches the type specified in this query param, then the previous version is returned.
           # DEV NOTE: If you add another type, the tutorial and MD guides have to be updated as well.
           schema:
             type: string
@@ -685,7 +685,7 @@ paths:
         - name: type
           in: query
           description: |
-            Filters references by type. Possible types to specify, AVAILABILITY, CART, CART_ITEM, CATEGORY, COMPANY, COUPON, CUSTOMER, CUSTOMER_ADDRESS, LOCATION, ORDER, ORDER_ENTRY, PRODUCT, QUOTE, RETURN, PRICE_LIST, SITE, CUSTOM_ENTITY, VENDOR, VENDOR_LOCATION, MEDIA. When the newer version of a reference is of different type than the previous one and the previous one matches the type specified in this query param, then the previous version is returned.
+            Filters references by type. Possible types to specify, AVAILABILITY, CART, CART_ITEM, CATEGORY, COMPANY, COUPON, CUSTOMER, CUSTOMER_ADDRESS, LOCATION, ORDER, ORDER_ENTRY, PRODUCT, QUOTE, RETURN, PRICE_LIST, SITE, CUSTOM_ENTITY, VENDOR, VENDOR_LOCATION, MEDIA, CATALOG, BRAND, LABEL, CLASSIFICATION. When the newer version of a reference is of different type than the previous one and the previous one matches the type specified in this query param, then the previous version is returned.
           schema:
             type: string
   '/schema/{tenant}/references/{id}':
@@ -802,7 +802,7 @@ paths:
 
         **Note**: When a custom entity type is created, a set of custom scopes is created, which allow managing custom instances of that type.
 
-        Reserved built-in type IDs cannot be used as custom schema type IDs. This includes AVAILABILITY and LOCATION.
+        Reserved built-in type IDs cannot be used as custom schema type IDs. This includes AVAILABILITY, BRAND, CATALOG, LABEL, and LOCATION.
 
       operationId: POST-schema-create-custom-schema-type
       requestBody:
@@ -1987,7 +1987,7 @@ paths:
 
         **Note**:
         The IDs of items should be defined in the request body as an array of strings.
-        
+
         **Example**: `["firstId", "secondId", "thirdId"]`
 
       tags:
@@ -2077,8 +2077,8 @@ paths:
       summary: Importing Custom Entities
       description: |
         Imports custom entities with corresponding schemas.
-        
-        
+
+
         **Note**: If given `Custom Entity Type` or `Schema` already exists then it will be created with `_COPY` suffix. For example, `CUSTOM_PRODUCT` will be created as `CUSTOM_PRODUCT_COPY`.
       operationId: POST-schema-import-custom-entites
       requestBody:
@@ -2320,7 +2320,7 @@ components:
     SchemaType:
       type: string
       description: Type which the schema should be assigned to. Can be one of the predefined values or any custom schema type id.
-      enum: [AVAILABILITY, CART, CART_ITEM, CATEGORY, COMPANY, COUPON, CUSTOMER, CUSTOMER_ADDRESS, LOCATION, ORDER, ORDER_ENTRY, PRODUCT, QUOTE, RETURN, PRICE_LIST, SITE, CUSTOM_ENTITY, VENDOR, VENDOR_LOCATION, MEDIA]
+      enum: [AVAILABILITY, CART, CART_ITEM, CATEGORY, COMPANY, COUPON, CUSTOMER, CUSTOMER_ADDRESS, LOCATION, ORDER, ORDER_ENTRY, PRODUCT, QUOTE, RETURN, PRICE_LIST, SITE, CUSTOM_ENTITY, VENDOR, VENDOR_LOCATION, MEDIA, CATALOG, BRAND, LABEL, CLASSIFICATION]
     SchemaTypes:
       type: array
       description: List of types to which assign the schema.
@@ -2330,7 +2330,7 @@ components:
       type: string
       description: |
         Type of the attribute.
-        
+
         **Note**: The `REFERENCE` type is only available for custom schema types.
       enum: [TEXT, NUMBER, DECIMAL, BOOLEAN, DATE, TIME, DATE_TIME, ENUM, ARRAY, OBJECT, REFERENCE]
     Localized:
@@ -2361,9 +2361,9 @@ components:
       type: object
       description: |
         Value of the attribute. Valid for `ENUM` and `REFERENCE` types.
-        
+
         For `ENUM` type, the value represents one of the allowed enum values.
-        
+
         For `REFERENCE` type, the value represents the reference type (e.g., `PRODUCT`, `ORDER`, `ORDER_ENTRY`, `CART`, `CART_ITEM`, `PRICE`, `CUSTOMER`, `COMPANY`, `MEDIA`, `PRICE_LIST`, `CUSTOMER_SEGMENT`, `CATEGORY`, or any custom schema type).
       properties:
         value:
@@ -3069,7 +3069,7 @@ components:
         type: string
       description: |
         Fetches data about expanded references. You can provide full path to the reference, use wildcard character `*`, or provide a specific index (starting with 0) in array of references. Multiple paths can be specified by separating them with commas.
-        
+
         **Examples:**
         * `customAttributes.references.product_reference` - expands a specific reference
         * `*` - expands all references
