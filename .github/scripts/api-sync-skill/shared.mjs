@@ -40,7 +40,8 @@ export function writeOutputs(outputs, file = process.env.GITHUB_OUTPUT) {
   if (file) appendFileSync(file, lines.join(""));
 }
 
-export function appendSummary(markdown, file = process.env.GITHUB_STEP_SUMMARY) {
+/** No default from process.env on purpose: callers pass the file from the env they were given. */
+export function appendSummary(markdown, file) {
   if (file) appendFileSync(file, `${markdown}\n`);
 }
 

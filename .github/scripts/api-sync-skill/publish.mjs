@@ -170,6 +170,8 @@ export async function main({ env, run, artifactDir, tmpDir }) {
       "",
       mode === "dry" ? report : "",
     ].join("\n"),
+    // The injected env, never process.env: tests must not write the runner's summary.
+    env.GITHUB_STEP_SUMMARY,
   );
   return { kind, reason };
 
