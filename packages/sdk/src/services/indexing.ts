@@ -5,7 +5,6 @@ import type {
   IndexConfig,
   IndexConfigCreated,
   IndexPublicConfig,
-  ReindexInput,
   ReindexJob,
   ReindexJobInput,
 } from "./indexing-types";
@@ -14,7 +13,6 @@ export type {
   IndexConfig,
   IndexConfigCreated,
   IndexPublicConfig,
-  ReindexInput,
   ReindexJob,
   ReindexJobInput,
   ReindexEntityType,
@@ -178,15 +176,5 @@ export class IndexingService {
       path: `${this.base()}/reindex-jobs/${encodeURIComponent(reindexJobId)}`,
       auth,
     });
-  }
-
-  /**
-   * Trigger a reindex. On `BATTERY_INCLUDED` the same credential validation
-   * runs first, so this can fail with `400`/`502` before any job starts.
-   * @deprecated since 2026-06-18, removal 2026-12-01 — use {@link createReindexJob}
-   * (`createReindexJob({ entityType: "PRODUCT" })`), which returns a trackable job.
-   */
-  async reindex(input: ReindexInput, auth: AuthContext = SERVICE): Promise<void> {
-    await this.ctx.http.request<void>({ method: "POST", path: `${this.base()}/reindex`, auth, body: input });
   }
 }

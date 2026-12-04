@@ -5,6 +5,24 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-04 — indexing-service, ai-rag-indexer: deprecated reindex endpoints removed
+
+Upstream [emporix/api-references#682](https://github.com/emporix/api-references/pull/682)
+(merged 2026-12-02) removed what had been deprecated since 2026-05-25 and
+2026-06-18 with removal date 2026-12-01:
+
+- `POST /indexing/{tenant}/reindex` and the `Reindex` schema;
+- `POST /ai-rag-indexer/{tenant}/{type}/reindex`;
+- `name` and `description` on `MetadataFilter` (`filter-metadata` response).
+
+The daily sync failed from 2026-12-03 on: the regenerated `indexing-service`
+types no longer export `Reindex`, which `ReindexInput` aliased, so the SDK build
+broke and no sync PR could open. The SDK removes `indexing.reindex()`,
+`ReindexInput` and `ragIndexer.reindex()` (a major release); the replacement for
+both is `indexing.createReindexJob({ entityType, rag? })`. This entry vendors
+nothing: the `MetadataFilter` fields drop out of the type with the next sync,
+and no SDK code reads them.
+
 ## 2026-12-02 — availability, indexing-service: locations removed, provider rules
 
 Vendored by the daily sync in viuteam/emporix-sdk#479 (`availability`,

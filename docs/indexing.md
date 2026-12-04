@@ -40,8 +40,9 @@ await client.indexing.getPublicConfiguration("ALGOLIA");
 
 ## Reindex jobs
 
-`createReindexJob` replaces the deprecated `reindex()` (removal 2026-12-01)
-because it returns a job you can poll:
+`createReindexJob` is the only way to reindex. It returns a job you can poll.
+The legacy `reindex()` is gone: upstream removed `POST /indexing/{tenant}/reindex`
+on 2026-12-02, after its announced removal date.
 
 ```ts
 const job = await client.indexing.createReindexJob({ entityType: "PRODUCT", rag: true });
@@ -72,15 +73,10 @@ and `writeKey` against the search backend **before** it takes effect:
 | credentials invalid | `400` | nothing written, no job created |
 | validation unreachable | `502` | nothing written, no job created |
 
-That applies to `createConfiguration`, `updateConfiguration`, `reindex`, and to
+That applies to `createConfiguration`, `updateConfiguration`, and to
 `createReindexJob` when `entityType` is `PRODUCT`. So a `400` from these calls
 is not necessarily a malformed body — check the write key first. For
 `createReindexJob`, a stored configuration that cannot be read is a `400` too.
-
-> `reindex()` passed its announced removal date (2026-12-01), but the vendored
-> spec of 2026-12-02 still lists `POST /indexing/{tenant}/reindex` as
-> deprecated. The method stays until upstream removes the path; migrate to
-> `createReindexJob` now.
 
 All methods take an optional trailing `auth` argument (default: the `"backend"`
 service credential set).
