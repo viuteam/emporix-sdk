@@ -5,6 +5,31 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-04 — cart, order-v2: `taxAggregate.lines` is an array, execute body not nullable
+
+Vendored by the daily sync in viuteam/emporix-sdk#489, from upstream
+[emporix/api-references#694](https://github.com/emporix/api-references/pull/694)
+(COP-7560, merged 2026-12-04). **0 new endpoints, 0 removed, 0 newly
+deprecated** — measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): `cart` 25/25
+and `order-v2` 19/20 covered, the one uncovered operation being the documented
+`HEAD /order-v2/{tenant}/salesorders` exclusion. Schema corrections only; no
+facade change.
+
+### Fields
+
+| Where | Field | Note |
+|---|---|---|
+| cart — `Cart.calculatedPrice` (`CartCalculatedPrice`) | `taxAggregate.lines` is now `Array<…>`, was a single object | a spec correction: the description always said "a list of tax values grouped by `taxCode` and `taxRate`". Code that read `lines.taxValue` stops compiling; iterate the array instead |
+| order-v2 — `calculatedPrice` (`OrderCalculatedPrice`) | `taxAggregate.lines` is now `Array<…>` | same correction as cart |
+| cart — `CartCommandResult` (`ExecuteCommandResult`) | `data` no longer includes `null` | it is an object, an array, or absent (204); the facade JSDoc already said "absent for a 204" |
+
+### Behaviour
+
+None. The execute request and response bodies gained `title`s on their
+`oneOf` branches (`Single request body`, `Batch request body`, `Single response
+body`, `List response body`), which changes no generated type.
+
 ## 2026-12-04 — quote, brand/catalog/label, import-service: incomplete quotes, quote send, mixins
 
 Vendored by the daily sync in viuteam/emporix-sdk#484 (27 services, most of
