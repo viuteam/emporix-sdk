@@ -12,8 +12,15 @@ name: Dependabot Changeset
 # diff, so a reviewer who sees a *runtime* dependency bump (only `jiti`, in
 # @viu/emporix-mixins) can replace it with a real `patch` entry instead of the
 # bump shipping unreleased and unremarked.
+#
+# `pull_request`, not `pull_request_target`: GitHub blocks the latter in public
+# repositories by default since 2026-12-02, and this workflow failed at startup
+# on every PR. A `pull_request` run that Dependabot triggers gets the repository's
+# *Dependabot* secrets, so RELEASE_APP_CLIENT_ID and RELEASE_APP_PRIVATE_KEY must
+# exist there too (Settings > Secrets and variables > Dependabot), with the same
+# values as the Actions secrets. Every other PR skips the job.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -28,9 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # `pull_request_target` is required, not a shortcut: a `pull_request` run
-      # triggered by Dependabot gets a read-only token and NO access to secrets,
-      # so it could neither mint the app token nor push.
+      # The release App's key comes from the Dependabot secrets (see the header):
+      # the run's own GITHUB_TOKEN is read-only for Dependabot-triggered events.
       - uses: actions/create-github-app-token@v3
         id: app-token
         with:
