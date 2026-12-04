@@ -881,15 +881,15 @@ components:
           type: string
           description: |
             The timezone of the site home base location. Must be a valid IANA timezone identifier.
-            
+
             If not specified, no timezone will be set. When specified, the value must be a valid timezone ID as defined in the IANA Time Zone Database.
-            
+
             Examples of valid timezones:
             - Europe/Paris
             - America/New_York 
             - Asia/Tokyo
             - UTC
-            
+
             Invalid timezone values (e.g., "Europe/Xp") will result in a 400 Bad Request response.
           example: "Europe/Paris"
       description: Site location.

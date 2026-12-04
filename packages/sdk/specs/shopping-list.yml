@@ -96,10 +96,10 @@ paths:
         - Shopping Lists
       summary: Retrieving a shopping list
       description: |-
-        
+
         Gets shopping list by name or defaults to all shopping lists if name is not provided.
         When scope is provided then all shopping lists are returned. If scope is not provided, then only own shopping list is returned.
-        
+
         ### Additional scope info
 
         * `shoppinglist.shoppinglist_read` - Required only for the employee to read shopping lists. If scope is not present, then the customerId is resolved from the token.

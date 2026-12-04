@@ -125,7 +125,7 @@ paths:
                   type: string
                   description:  |
                     A standard query parameter is used to search for specific values. 
-                    
+
                     See: [Standard Practices - Query parameter](https://developer.emporix.io/api-documentation/standard-practices/q-param)
             examples:
               search for products:
@@ -778,7 +778,7 @@ paths:
 
         If `emailReminderDate` is omitted, the service defaults to 7 days before `retentionEndDate`, or to tomorrow when that default would fall on or before today.
         If `emailNotificationsEnabled` is omitted, the service defaults to `true`. When `false`, customers do not receive any emails regarding the migration.
-        
+
         If emails should include links to the storefront (password reset or login page), or a non-standard email template is required, please contact Emporix support.
       security:
         - OAuth2:
@@ -1077,15 +1077,15 @@ components:
       nullable: true
       description: |
         Access control identifier that determines who can view or manage the customer.
-        
+
         **Purpose**: Restricts customer visibility based on scope permissions. Only users/applications 
         with matching restriction scopes can access customers with a specific restriction value.
-        
+
         **Access Control**:
         - *Reading*: Users can only query and view customers with the `restriction` value that matches one of their authorized restrictions.
-        
+
         **Validation**: The value must exist in the tenant's configured list of valid restrictions.
-        
+
         **Site Synchronization**: If the `restriction` property is not set with tenant configuration property `enableSyncBetweenRestrictionsAndSiteCodes` set to `true`, the `restriction` field automatically syncs with `preferredSite` property.
       example: "DE"
     CustomerCreateDto:

@@ -838,7 +838,7 @@ paths:
           $ref: '#/components/responses/trait_500'
       description: |-
         Retrieves cart details based on the store's site code and criteria such as session ID or customer ID. 
-        
+
         As a response only one cart is returned, so all required criteria needs to be provided to fetch the unique cart. Uniqueness of the cart is defined by combination of `siteCode`, `type`, `legalEntityId` and  (`sessionId` or `customerId`).
       operationId: GET-cart-retrieve-cart-by-criteria
       security:
@@ -879,7 +879,7 @@ paths:
           required: false
           description: |
             ID of the legal entity to which customer is assigned. Should not be provided for B2C business model. 
-            
+
             **Note**: The query param is optional, but if not provided, the cart without legalEntity assigned is returned.
         - schema:
             type: boolean
@@ -893,7 +893,7 @@ paths:
           required: false
           description: |
             Type of the cart. 
-            
+
             **Note**: The query param is optional, but if not provided then only cart without `type` is returned.
         - name: zipCode
           in: query
@@ -4092,7 +4092,7 @@ paths:
           $ref: '#/components/responses/trait_500'
       description: |-
         Validates the cart items, checking for pricing issues and other potential problems.
-        
+
         The endpoint checks for two specific validation issues:
         1. **CART-ITEM-UNIT-PRICE-100001** - Returns this error when a cart contains a price that is no longer valid or not found in the price match.
         2. **CART-ITEM-UNIT-PRICE-100002** - Returns this error when there are duplicated prices for the same product in the cart.
@@ -4114,15 +4114,15 @@ components:
       nullable: true
       description: |
         Access control identifier that determines who can view or manage the cart.
-        
+
         **Purpose**: Restricts cart visibility based on scope permissions. Only users/applications 
         with matching restriction scopes can access carts with a specific restriction value.
-        
+
         **Access Control**:
         - *Reading*: Users can only query and view carts with the `restriction` value that matches one of their authorized restrictions.
-        
+
         **Validation**: The value must exist in the tenant's configured list of valid restrictions.
-        
+
         **Restriction Synchronization**: 
         - If cart is created by customer and `restriction` is not set, the `restriction` will be inherited from customer's restriction'.
         - If the `restriction` property is not set with tenant configuration property `enableSyncBetweenRestrictionsAndSiteCodes` set to `true`, the `restriction` field automatically syncs with cart's siteCode property.
@@ -4149,7 +4149,7 @@ components:
           type: string
           description: |
             A standard query parameter is used to search for specific values. 
-            
+
             See: [Standard Practices - Query parameter](https://developer.emporix.io/api-documentation/standard-practices/q-param)
     baseCart:
       type: object
@@ -4278,7 +4278,7 @@ components:
               deprecated: true
               description: |-
                 Delivery window unique identifier, as defined in the Shipping Service.
-                
+
                 ***NOTE***
                 This attribute is deprecated. Please use the `deliveryWindow` attribute.
             feeYrnAggregate:
@@ -5060,7 +5060,7 @@ components:
             Calculation type specifies how the discount should be calculated. It can be set to one of the following:
             * `ApplyDiscountBeforeTax`
             * `ApplyDiscountAfterTax`
-            
+
             The field is **deprecated** and is not used in calculatedPrice fields. The calculated price takes into account site's settings
             where:
             * `includesTax=true` results in `ApplyDiscountAfterTax`

@@ -77,7 +77,7 @@ paths:
           $ref: '#/components/responses/trait_internal_500'
       description: |
         Creates a coupon.
-        
+
         By default, the coupon code is saved in uppercase. To ensure that the code is saved both in upper and lower case, set the `enableCouponCodeCaseSensitivity` configuration to true in the configuration service or System Preferences.
       operationId: POST-coupon-create-coupon
       requestBody:
@@ -462,7 +462,7 @@ paths:
           $ref: '#/components/responses/trait_internal_500'
       description: |
         Retrieves the referral coupon of a given customer in the database.
-        
+
         When the existing customer shares the referral code with a potential customer, the referred customer can benefit from the discount in a form of a fixed monetary amount.
       operationId: GET-coupon-retrieve-referral-coupon
       security:
@@ -491,9 +491,9 @@ paths:
           $ref: '#/components/responses/trait_internal_500'
       description: |
         Creates a referral coupon code for a specific customer in the database. If the coupon code exists, returns it without creating a new coupon.
-        
+
         **Note**: There can only be one referral coupon generated per customer.
-        
+
         When the existing customer shares the referral code with a potential customer, the referred customer can benefit from the discount in a form of a fixed monetary amount.
       operationId: POST-coupon-create-referral-coupon-code
       security:
