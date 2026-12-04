@@ -802,15 +802,15 @@ components:
       nullable: true
       description: |
         Access control identifier that determines who can view or manage the order.
-        
+
         **Purpose**: Restricts order visibility based on scope permissions. Only users/applications 
         with matching restriction scopes can access orders with a specific restriction value.
-        
+
         **Access Control**:
         - *Reading*: Users can only query and view orders with the `restriction` value that matches one of their authorized restrictions.
-        
+
         **Validation**: The value must exist in the tenant's configured list of valid restrictions.
-        
+
         **Site Synchronization**: If the `restriction` property is not set with tenant configuration property `enableSyncBetweenRestrictionsAndSiteCodes` set to `true`, the `restriction` field automatically syncs with `siteCode` property.
       example: "DE"
     localizedValue:
@@ -1895,7 +1895,7 @@ components:
           type: string
           description:  |
             A standard query parameter is used to search for specific values. 
-            
+
             See: [Standard Practices - Query parameter](https://developer.emporix.io/api-documentation/standard-practices/q-param)
     orderCreationDto:
       title: Order Creation DTO

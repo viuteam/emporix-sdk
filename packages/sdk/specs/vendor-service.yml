@@ -21,7 +21,7 @@ paths:
       summary: Creating a vendor
       description: |-
         Creates a new vendor for the tenant. A vendor represents a supplier or a business partner in the system.
-    
+
       security:
         - OAuth2:
             - vendor.vendor_manage

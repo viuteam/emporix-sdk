@@ -76,7 +76,12 @@ export type ClassificationMixin = {
     sourceCategoryId?: string;
 };
 
-export type BulkAssignmentResponse = Array<{
+export type BulkAssignmentResponse = Array<BulkAssignmentResponseItem>;
+
+/**
+ * BulkAssignmentResponseItem
+ */
+export type BulkAssignmentResponseItem = {
     /**
      * ID of generated document.
      */
@@ -101,7 +106,7 @@ export type BulkAssignmentResponse = Array<{
      * Error message which is present only when creation of the assignment failed.
      */
     message?: string;
-}>;
+};
 
 export type AssignmentIdResponse = {
     /**
@@ -110,7 +115,12 @@ export type AssignmentIdResponse = {
     id?: string;
 };
 
-export type BulkAssignmentRequest = Array<{
+export type BulkAssignmentRequest = Array<BulkAssignmentRequestItem>;
+
+/**
+ * BulkAssignmentRequestItem
+ */
+export type BulkAssignmentRequestItem = {
     ref: {
         /**
          * Assignment reference unique identifier, for example product ID.
@@ -121,16 +131,21 @@ export type BulkAssignmentRequest = Array<{
          */
         type: 'PRODUCT';
     };
-}>;
+};
 
-export type BulkAssignmentUpsertRequest = Array<{
+export type BulkAssignmentUpsertRequest = Array<BulkAssignmentUpsertRequestItem>;
+
+/**
+ * BulkAssignmentUpsertRequestItem
+ */
+export type BulkAssignmentUpsertRequestItem = {
     ref: {
         /**
          * Assignment reference unique identifier, for example product ID.
          */
         id: string;
     };
-}>;
+};
 
 export type AssignmentRequest = {
     ref: Reference;
@@ -1437,7 +1452,7 @@ export type GetCategoryTreeListCategoriesResponses = {
     /**
      * The request was successful. The categories are returned.
      */
-    200: Array<CategoryList>;
+    200: CategoryList;
 };
 
 export type GetCategoryTreeListCategoriesResponse = GetCategoryTreeListCategoriesResponses[keyof GetCategoryTreeListCategoriesResponses];
@@ -1602,7 +1617,7 @@ export type PostCategoryTreeSearchCategoriesResponses = {
     /**
      * The request was successful. The categories are returned.
      */
-    200: Array<CategoryList>;
+    200: CategoryList;
 };
 
 export type PostCategoryTreeSearchCategoriesResponse = PostCategoryTreeSearchCategoriesResponses[keyof PostCategoryTreeSearchCategoriesResponses];

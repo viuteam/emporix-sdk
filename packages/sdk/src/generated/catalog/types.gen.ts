@@ -26,6 +26,12 @@ export type Catalog = {
      * List of root category identifiers that are assigned to the catalog.
      */
     categoryIds?: Array<string>;
+    /**
+     * Custom catalog attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -47,6 +53,13 @@ export type CreateCatalog = {
      * List of root category identifiers that are assigned to the catalog.
      */
     categoryIds?: Array<string>;
+    /**
+     * Custom catalog attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
+    metadata?: CreateMetadata;
 };
 
 /**
@@ -64,11 +77,16 @@ export type ErrorResponse = {
     details?: Array<string> | null;
 };
 
+export type CreateMetadata = {
+    mixins?: MixinSchemas;
+};
+
 export type UpdateMetadata = {
     /**
      * Catalog version, if provided optimistic locking will be used.
      */
     version?: number;
+    mixins?: MixinSchemas;
 };
 
 export type Metadata = {
@@ -84,6 +102,14 @@ export type Metadata = {
      * Timestamp indicating when the catalog was created compliant with the ISO 8601 standard.
      */
     createdAt?: string;
+    mixins?: MixinSchemas;
+};
+
+/**
+ * A key-value map, where key is a mixin name and value is a link to the mixin schema. Must be provided together with the corresponding mixin values in the `mixins` object.
+ */
+export type MixinSchemas = {
+    [key: string]: string;
 };
 
 /**
@@ -113,6 +139,12 @@ export type UpdateCatalog = {
      * List of root category identifiers that are assigned to the catalog.
      */
     categoryIds?: Array<string>;
+    /**
+     * Custom catalog attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
     metadata?: UpdateMetadata;
 };
 
@@ -131,6 +163,12 @@ export type UpdateCatalogProperties = {
      * List of root category identifiers that are assigned to the catalog.
      */
     categoryIds?: Array<string>;
+    /**
+     * Custom catalog attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
     metadata: Metadata;
 };
 

@@ -38,6 +38,13 @@ export type Brand = {
     localizedDescription?: {
         [key: string]: string;
     };
+    /**
+     * Custom brand attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
+    metadata?: CreateMetaData;
 };
 
 /**
@@ -63,6 +70,12 @@ export type UpdateBrand = {
      */
     localizedDescription?: {
         [key: string]: string;
+    };
+    /**
+     * Custom brand attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
     };
     metadata?: UpdateMetaData;
 };
@@ -108,6 +121,12 @@ export type BrandResponse = {
      */
     id?: string;
     metadata?: MetaData;
+    /**
+     * Custom brand attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -126,6 +145,14 @@ export type MetaData = {
      * Object version.
      */
     version?: number;
+    mixins?: MixinSchemas;
+};
+
+/**
+ * Metadata
+ */
+export type CreateMetaData = {
+    mixins?: MixinSchemas;
 };
 
 /**
@@ -136,6 +163,14 @@ export type UpdateMetaData = {
      * Object version.
      */
     version?: number;
+    mixins?: MixinSchemas;
+};
+
+/**
+ * A key-value map, where key is a mixin name and value is a link to the mixin schema. Must be provided together with the corresponding mixin values in the `mixins` object.
+ */
+export type MixinSchemas = {
+    [key: string]: string;
 };
 
 /**

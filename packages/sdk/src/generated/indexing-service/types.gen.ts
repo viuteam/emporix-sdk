@@ -184,16 +184,6 @@ export type IndexCreationResponse = {
 };
 
 /**
- * Reindex
- */
-export type Reindex = {
-    /**
-     * Indicates reindex mode. Supported modes: `FULL`.
-     */
-    mode?: 'FULL';
-};
-
-/**
  * The tenant that the caller is acting upon.
  *
  * Please note that this value is always lowercase.
@@ -561,55 +551,6 @@ export type GetIndexingRetrievePublicConfigResponses = {
 };
 
 export type GetIndexingRetrievePublicConfigResponse = GetIndexingRetrievePublicConfigResponses[keyof GetIndexingRetrievePublicConfigResponses];
-
-export type PostIndexingReindexData = {
-    body?: Reindex;
-    path: {
-        /**
-         * The tenant that the caller is acting upon.
-         *
-         * Please note that this value is always lowercase.
-         *
-         */
-        tenant: string;
-    };
-    query?: never;
-    url: '/indexing/{tenant}/reindex';
-};
-
-export type PostIndexingReindexErrors = {
-    /**
-     * Request was syntactically incorrect. Details will be provided in the response payload.
-     */
-    400: ErrorMessage;
-    /**
-     * Given request is unauthorized - the authorization token is invalid or has expired. Details will be provided in the response payload.
-     */
-    401: {
-        fault?: {
-            faultstring?: string;
-            detail?: {
-                errorcode?: string;
-            };
-        };
-    };
-    /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
-     */
-    403: ErrorMessage;
-    /**
-     * Upstream dependency was unavailable. Details will be provided in the response payload.
-     */
-    502: ErrorMessage;
-};
-
-export type PostIndexingReindexError = PostIndexingReindexErrors[keyof PostIndexingReindexErrors];
-
-export type PostIndexingReindexResponses = {
-    204: void;
-};
-
-export type PostIndexingReindexResponse = PostIndexingReindexResponses[keyof PostIndexingReindexResponses];
 
 export type GetIndexingReindexJobsData = {
     body?: never;

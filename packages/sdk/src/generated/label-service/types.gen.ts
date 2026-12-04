@@ -17,6 +17,15 @@ export type LabelUpdate = {
     description: string | {
         [key: string]: string;
     };
+    /**
+     * Custom label attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
+    metadata?: {
+        mixins?: MixinSchemas;
+    };
 };
 
 export type LabelCreation = {
@@ -55,6 +64,12 @@ export type Label = {
         [key: string]: string;
     };
     metadata?: Metadata;
+    /**
+     * Custom label attributes.
+     */
+    mixins?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -83,6 +98,14 @@ export type Metadata = {
      * The document version number.
      */
     version?: number;
+    mixins?: MixinSchemas;
+};
+
+/**
+ * A key-value map, where key is a mixin name and value is a link to the mixin schema. Must be provided together with the corresponding mixin values in the `mixins` object.
+ */
+export type MixinSchemas = {
+    [key: string]: string;
 };
 
 /**

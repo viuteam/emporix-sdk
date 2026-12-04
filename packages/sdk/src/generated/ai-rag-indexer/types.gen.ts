@@ -11,18 +11,6 @@ export type MetadataFilter = {
      */
     key?: string;
     /**
-     * Name of the field.
-     *
-     * @deprecated
-     */
-    name?: string;
-    /**
-     * Description of the field.
-     *
-     * @deprecated
-     */
-    description?: string;
-    /**
      * Type of the field.
      */
     type?: 'string' | 'integer' | 'float' | 'boolean' | 'datetime' | 'date' | 'time' | 'dictionary' | 'list' | 'object';
@@ -73,58 +61,6 @@ export type PathTenant = string;
  * Any other value returns `400 Bad Request`.
  */
 export type PathType = string;
-
-export type GetAiRagIndexerReindexData = {
-    body?: never;
-    path: {
-        /**
-         * Your Emporix tenant name.
-         *
-         * **Note**: The tenant name should always be provided in lowercase.
-         *
-         */
-        tenant: string;
-        /**
-         * Entity type. Possible values:
-         * * `product`
-         * * `order`
-         * * `customer`
-         * * `legal-entity`
-         * * a custom entity type defined in the Schema Service
-         *
-         * Any other value returns `400 Bad Request`.
-         */
-        type: string;
-    };
-    query?: never;
-    url: '/ai-rag-indexer/{tenant}/{type}/reindex';
-};
-
-export type GetAiRagIndexerReindexErrors = {
-    /**
-     * The request was syntactically incorrect.
-     */
-    400: ErrorMessage;
-    /**
-     * The authorization token is invalid or has expired.
-     */
-    401: ErrorMessageFault;
-    /**
-     * Authorization scopes of the access token are not sufficient and do not match the scopes required by the endpoint.
-     */
-    403: ErrorMessage;
-};
-
-export type GetAiRagIndexerReindexError = GetAiRagIndexerReindexErrors[keyof GetAiRagIndexerReindexErrors];
-
-export type GetAiRagIndexerReindexResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type GetAiRagIndexerReindexResponse = GetAiRagIndexerReindexResponses[keyof GetAiRagIndexerReindexResponses];
 
 export type GetAiRagIndexerRetrieveRagMetadataData = {
     body?: never;

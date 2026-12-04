@@ -9,7 +9,7 @@ info:
     name: Emporix
     url: https://emporix.com
     email: documentation@emporix.com
-    
+
 servers:
   - url: 'https://api.emporix.io'
 tags:
@@ -159,7 +159,7 @@ paths:
       summary: Retrieving a product availability
       description: |-
         Retrieves a specified product availability details.
-        
+
         ***
 
         ### **Additional scope information**
@@ -375,14 +375,14 @@ paths:
       summary: Creating multiple product availabilities
       description: |-
         Creates availability records for a product based on its ID and site. A product can have different availability across sites, so each record is uniquely defined by the combination of `productId` and `site`. The maximum batch size is 200.
-        
+
         **Note**: We recommend not to create new product availabilities for a site named `main`. A site named `main` works as an aggregator of availability data from other sites. It's not possible to later retrieve availability for a single site when it's called `main`.
-        
+
         ***
-  
+
         ### **Additional scope information**
         * The `availability.availability_manage_by_vendor` scope is only required when creating availabilities belonging to the vendor.
-  
+
         ***
       security:
         - OAuth2:
@@ -425,11 +425,11 @@ paths:
       summary: Upserting multiple availabilities information of a product
       description: |-
         Creates or updates product availability records based on product ID and site. If an availability does not yet exist for a given `productId` and `site`, it is created. If it already exists, it is updated. The maximum batch size is 200.
-  
+
         **Note**: We recommend not to create new product availabilities for a site named `main`. A site named `main` works as an aggregator of availability data from other sites. It's not possible to later retrieve availability for a single site when it's called `main`.
-  
+
         ***
-  
+
         **Additional scope information**
         * The `availability.availability_manage_by_vendor` scope is only required when creating or updating availabilities belonging to the vendor.
 
@@ -532,11 +532,11 @@ paths:
       summary: Deleting multiple availabilities information of a product
       description: |-
         Deletes product availability records identified by the combination of `productId` and `site`. The maximum batch size is 200.
-  
+
         **Note**: There is no possibility to delete a product bundle availability - it is always equal to the lowest availability found in the bundled products.
-  
+
         ***
-  
+
         **Additional scope information**
         * The `availability.availability_manage_by_vendor` scope is only required when deleting availabilities belonging to the vendor.
 

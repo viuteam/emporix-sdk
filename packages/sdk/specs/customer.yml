@@ -1916,7 +1916,7 @@ components:
       required: true
       description: |
         Your Emporix tenant name.
-        
+
         **Note**: The tenant should always be written in lowercase.
       schema:
         pattern: '^[a-z][a-z0-9]+$'
