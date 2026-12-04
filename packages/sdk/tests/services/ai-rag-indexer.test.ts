@@ -68,19 +68,9 @@ describe("RagIndexerService", () => {
     expect(filters[0]?.type).toBe("float");
   });
 
-  it("reindex POSTs with no body and resolves to void on 204", async () => {
-    let method = "";
-    let bodyText = "init";
-    server.use(
-      http.post(`${BASE}/reindex`, async ({ request }) => {
-        method = request.method;
-        bodyText = await request.text();
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    await expect(svc().reindex()).resolves.toBeUndefined();
-    expect(method).toBe("POST");
-    expect(bodyText).toBe("");
+  it("no longer offers the legacy reindex(): upstream removed POST /{type}/reindex", () => {
+    // indexing.createReindexJob({ entityType: "PRODUCT", rag: true }) replaces it.
+    expect("reindex" in svc()).toBe(false);
   });
 
   it("threads an explicit type through the path", async () => {

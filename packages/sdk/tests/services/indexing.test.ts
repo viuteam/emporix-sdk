@@ -83,16 +83,9 @@ describe("IndexingService", () => {
     expect((await svc().getPublicConfiguration("algolia")) as { provider?: string }).toEqual({ provider: "algolia" });
   });
 
-  it("reindex POSTs and resolves to void", async () => {
-    let body: unknown = null;
-    server.use(
-      http.post(`${BASE}/reindex`, async ({ request }) => {
-        body = await request.json();
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    await expect(svc().reindex({ provider: "algolia" } as never)).resolves.toBeUndefined();
-    expect(body).toEqual({ provider: "algolia" });
+  it("no longer offers the legacy reindex(): upstream removed POST /reindex", () => {
+    // createReindexJob replaces it. Asserting absence makes a re-introduction fail here.
+    expect("reindex" in svc()).toBe(false);
   });
 
   it("encodeURIComponent-escapes the provider", async () => {

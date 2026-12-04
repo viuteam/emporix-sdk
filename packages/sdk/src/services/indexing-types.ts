@@ -6,7 +6,6 @@ import type {
   IndexConfiguration,
   IndexCreationResponse,
   IndexPublicConfiguration,
-  Reindex,
   ReindexJob as GenReindexJob,
   ReindexRequest,
   ReindexEntityType as GenReindexEntityType,
@@ -32,10 +31,3 @@ export type ReindexJobInput = ReindexRequest;
 export type ReindexEntityType = GenReindexEntityType;
 /** Lifecycle status of a {@link ReindexJob}. */
 export type ReindexJobStatus = GenReindexJobStatus;
-
-/**
- * Body for the legacy `reindex` endpoint.
- * @deprecated since 2026-06-18, removal 2026-12-01 — use {@link ReindexJobInput} with
- * `IndexingService.createReindexJob`.
- */
-export type ReindexInput = Reindex;
