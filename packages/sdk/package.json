@@ -1,6 +1,6 @@
 {
   "name": "@viu/emporix-sdk",
-  "version": "5.2.1",
+  "version": "6.0.0",
   "description": "TypeScript SDK for the Emporix Commerce Engine",
   "license": "MIT",
   "author": {

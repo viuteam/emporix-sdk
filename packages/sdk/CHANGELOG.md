@@ -1,5 +1,49 @@
 # @viu/emporix-sdk
 
+## 6.0.0
+
+### Major Changes
+
+- [#482](https://github.com/viuteam/emporix-sdk/pull/482) [`a278cc2`](https://github.com/viuteam/emporix-sdk/commit/a278cc2798c3c250857a90ca26fcd353c65e6896) Thanks [@amnael1](https://github.com/amnael1)! - feat(sdk): remove the legacy reindex endpoints — removed upstream
+  
+  **Breaking: `client.indexing.reindex()`, the `ReindexInput` type and
+  `client.ragIndexer.reindex()` are gone.**
+  
+  Emporix removed `POST /indexing/{tenant}/reindex` and
+  `POST /ai-rag-indexer/{tenant}/{type}/reindex` on 2026-12-02
+  ([emporix/api-references#682](https://github.com/emporix/api-references/pull/682)),
+  after the removal date of 2026-12-01 that their deprecation announced. Both
+  methods carried `@deprecated` with that date in this SDK since 2026-06-18.
+  Keeping them would ship calls that only answer 404.
+  
+  Migrate to the reindex jobs, which also return a job you can poll:
+  
+  ```ts
+  // before
+  await client.indexing.reindex({ provider: "ALGOLIA" });
+  await client.ragIndexer.reindex();
+  
+  // after
+  const job = await client.indexing.createReindexJob({ entityType: "PRODUCT", rag: true });
+  ```
+  
+  The removal also unblocks the daily spec sync, which failed from 2026-12-03 on
+  because the regenerated types no longer export the `Reindex` schema.
+
+### Minor Changes
+
+- [#486](https://github.com/viuteam/emporix-sdk/pull/486) [`3e06a8d`](https://github.com/viuteam/emporix-sdk/commit/3e06a8df7e0fac21a74bf81e5fe7293e90204b1b) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - feat(sdk): add quotes.send for the 2026-12-04 quote spec
+  
+  `client.quotes.send(quoteId, auth)` wraps the new `POST /quote/{tenant}/quotes/{quoteId}/send`: it emails a quote in `IN_PROGRESS`, with its PDF, to the quote's customer without changing the quote. It needs the employee `quote.quote_manage` scope; a customer token gets `403`, a quote in any other status `400`.
+  
+  The same sync makes incomplete quotes reachable through the existing type aliases: items without a price (`priceStatus: "MISSING"`, `incompletePricing: true`), quotes without addresses when `legalEntityId` is set, the `errorCode` values `QUOTE_ITEMS_WITHOUT_PRICE` / `QUOTE_ADDRESS_MISSING` / `QUOTE_ITEMS_WITHOUT_TAX_CLASS`, and `itemId` on quote items in the read shape. Brand, catalog and label types gain `mixins`; `docs/quote.md` and `docs/emporix-upstream-changelog.md` describe the behaviour.
+
+### Patch Changes
+
+- [#484](https://github.com/viuteam/emporix-sdk/pull/484) [`53a00ce`](https://github.com/viuteam/emporix-sdk/commit/53a00ce88fce4805391e57b927c62d56c516796e) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: ai-rag-indexer,ai-service,approval-service,availability,brand-service,cart,catalog,category,coupon,currency-service,customer,customer-management,customer-segment,customer-service,import-service,indexing-service,label-service,order-v2,price,product,quote,schema,sequential-id,shipping,shopping-list,site-settings-service,vendor-service
+
 ## 5.2.1
 
 ### Patch Changes

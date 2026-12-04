@@ -1,5 +1,12 @@
 # @viu/emporix-mixins
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [[`53a00ce`](https://github.com/viuteam/emporix-sdk/commit/53a00ce88fce4805391e57b927c62d56c516796e), [`3e06a8d`](https://github.com/viuteam/emporix-sdk/commit/3e06a8df7e0fac21a74bf81e5fe7293e90204b1b), [`a278cc2`](https://github.com/viuteam/emporix-sdk/commit/a278cc2798c3c250857a90ca26fcd353c65e6896)]:
+  - @viu/emporix-sdk@6.0.0
+
 ## 2.0.0
 
 ### Major Changes
