@@ -5,6 +5,67 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-04 — quote, brand/catalog/label, import-service: incomplete quotes, quote send, mixins
+
+Vendored by the daily sync in viuteam/emporix-sdk#484 (27 services, most of
+them whitespace-only). **1 new endpoint, 2 removed, 0 newly deprecated** —
+measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): `quote` 13/13
+covered after this change, and the remaining uncovered list is exactly the
+documented exclusions.
+
+### Endpoints
+
+- **quote** — new `POST /quote/{tenant}/quotes/{quoteId}/send`
+  (`quote.quote_manage`): emails a quote in `IN_PROGRESS`, with its PDF, to the
+  customer without changing it. SDK: added `client.quotes.send`. Unverified
+  against a live tenant.
+- **indexing-service**, **ai-rag-indexer** — the two deprecated reindex
+  endpoints are gone from the vendored specs; the SDK already removed their
+  facades (see the entry below).
+
+### Fields
+
+Nothing to build — the facade types alias the generated ones, so these arrived
+with the sync. They did need documenting:
+
+| Where | Field | Note |
+|---|---|---|
+| quote — `Quote` | `incompletePricing` | read-only, `true` while any item has no price |
+| quote — `Quote.items[]` | `itemId` (was documented as `id`), `priceStatus` (`MISSING` / `PRICED`) | `price` may be absent or `null` |
+| quote — `Quote.items[].price` | `priceListId`, `currency`, `includesTax` | |
+| quote — `Quote` | `billingAddress`, `shippingAddress` nullable | absent or `null` on a quote without addresses |
+| quote — `Quote.shipping` | `taxRate` | |
+| quote — `QuoteDraft` | `billingAddressId`, `shippingAddressId`, `items[].price`, `items[].quantity.unitCode` no longer required | see Behaviour |
+| quote — `QuoteDraft.shipping` | now `QuoteShippingRequest` | `value`, `methodId`, `zoneId`, `shippingTaxCode` all required |
+| quote — update status | `value` is an enum | `OPEN`, `IN_PROGRESS`, `ACCEPTED`, `DECLINED`, `DECLINED_BY_MERCHANT` |
+| quote — error body | `errorCode` | `QUOTE_ITEMS_WITHOUT_PRICE`, `QUOTE_ADDRESS_MISSING`, `QUOTE_ITEMS_WITHOUT_TAX_CLASS` |
+| quote — update paths | `/customerReference`, `/customerComment` | |
+| brand, catalog, label | `mixins`, `metadata.mixins` | mixin support (Emporix changelog 2026-12-03) |
+| schema | type enum gains `CATALOG`, `BRAND`, `LABEL`, `CLASSIFICATION` | reserved for custom schema type ids |
+| import-service | `recordsPath`, `recordsAtRoot` on HTTP/XML streams | where the records sit in the response |
+| approval-service | `amount` on prices, `itemYrn` on items removed | deprecated; use `netValue`/`grossValue`/`taxValue` and `itemId` |
+| ai-rag-indexer | `name`, `description` on `MetadataFilter` removed | no SDK code reads them |
+| category | list/search categories `200` is `CategoryList` (an array), was `Array<CategoryList>` | a spec correction; the facade already typed it as one array |
+
+### Behaviour
+
+- **Quotes can be incomplete** (Emporix changelog 2026-12-04). Items may have no
+  price; with `legalEntityId`, a quote may have no addresses (send both address
+  ids or neither) and is then calculated net only. Moving to `OPEN` or
+  `ACCEPTED` fails with `400` plus `errorCode` until the quote is complete.
+- **External prices need a scope.** Every create or update that touches an
+  `EXTERNAL` price needs `quote.quote_manage_external_prices` or
+  `cart.cart_manage_external_prices`, otherwise `403`.
+- **Employee status changes.** An employee may move a quote from `CREATING` or
+  `OPEN` to `IN_PROGRESS` with an optional `quoteReasonId`; the service-set
+  statuses `AWAITING`, `CREATING` and `EXPIRED` cannot be requested (`400`).
+- **Legal entity without locations** can be linked to a quote with addresses;
+  the quote's addresses are then removed. Sending an address in the same
+  request fails with `400`.
+
+Details and examples: `docs/quote.md`.
+
 ## 2026-12-04 — indexing-service, ai-rag-indexer: deprecated reindex endpoints removed
 
 Upstream [emporix/api-references#682](https://github.com/emporix/api-references/pull/682)
