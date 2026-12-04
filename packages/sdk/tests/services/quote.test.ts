@@ -79,6 +79,38 @@ describe("QuoteService", () => {
     expect(Array.isArray(body)).toBe(true);
   });
 
+  it("send POSTs to /quotes/{id}/send without a body and resolves void on 204", async () => {
+    let body: string | null = null;
+    let authz: string | null = null;
+    let path: string | null = null;
+    server.use(
+      http.post(`${BASE}/quote/acme/quotes/:quoteId/send`, async ({ request }) => {
+        path = new URL(request.url).pathname;
+        authz = request.headers.get("authorization");
+        body = await request.text();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const svc = new QuoteService(ctx());
+    await expect(svc.send("q 1", auth.service())).resolves.toBeUndefined();
+    expect(path).toBe("/quote/acme/quotes/q%201/send");
+    expect(authz).toBe("Bearer svc-tok");
+    expect(body).toBe("");
+  });
+
+  it("send surfaces the 400 for a quote that is not IN_PROGRESS", async () => {
+    server.use(
+      http.post(`${BASE}/quote/acme/quotes/q1/send`, () =>
+        HttpResponse.json(
+          { code: 400, status: "Bad Request", message: "Quote can be sent to the customer only in status 'IN_PROGRESS'" },
+          { status: 400 },
+        ),
+      ),
+    );
+    const svc = new QuoteService(ctx());
+    await expect(svc.send("q1", auth.service())).rejects.toMatchObject({ status: 400 });
+  });
+
   it("get / history / delete hit the right paths", async () => {
     server.use(
       http.get(`${BASE}/quote/acme/quotes/q1`, () => HttpResponse.json({ id: "q1" })),

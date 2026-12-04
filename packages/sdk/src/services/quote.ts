@@ -111,6 +111,28 @@ export class QuoteService {
     });
   }
 
+  /**
+   * Email the quote, with its PDF attached, to the quote's customer
+   * (`POST /quotes/{id}/send`, 204). The request has no body.
+   *
+   * Meant for a quote in `IN_PROGRESS` that cannot move to `OPEN` yet — for
+   * example one with items without a price or without addresses. The quote
+   * itself is not changed: status, items, prices and addresses stay as they are.
+   *
+   * - **`400`** — the quote is not in `IN_PROGRESS`.
+   * - **`403`** — a customer token was used; this needs the employee
+   *   `quote.quote_manage` scope, so pass `auth.service()` or an admin token.
+   * - **`204`** means the send request was accepted, not that the email was
+   *   delivered: if the PDF cannot be generated, no email goes out.
+   */
+  async send(quoteId: string, auth: AuthContext): Promise<void> {
+    await this.ctx.http.request<void>({
+      method: "POST",
+      path: `${this.quotesBase()}/${encodeURIComponent(quoteId)}/send`,
+      auth,
+    });
+  }
+
   /** Retrieve a quote's change history (`GET /quotes/{id}/history`). */
   async history(quoteId: string, auth: AuthContext): Promise<QuoteHistory> {
     return this.ctx.http.request<QuoteHistory>({
