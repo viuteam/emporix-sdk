@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -121,6 +121,25 @@ async function publish({ envOver, art, tableOpts } = {}) {
   });
   return { run, result };
 }
+
+test("the summary goes only to the file the injected env names", async () => {
+  // In CI the runner's own GITHUB_STEP_SUMMARY is in process.env; inside the
+  // skill's sandbox it is read-only (EROFS), and 18 tests failed on it there.
+  const outer = join(mkdtempSync(join(tmpdir(), "publish-sum-")), "outer.md");
+  const saved = process.env.GITHUB_STEP_SUMMARY;
+  process.env.GITHUB_STEP_SUMMARY = outer;
+  try {
+    await publish({ envOver: { MODE: "dry" } });
+    assert.equal(existsSync(outer), false, "the process-wide summary file was written");
+
+    const own = join(mkdtempSync(join(tmpdir(), "publish-sum-")), "own.md");
+    await publish({ envOver: { MODE: "dry", GITHUB_STEP_SUMMARY: own } });
+    assert.match(readFileSync(own, "utf8"), /### API sync skill: summary/);
+  } finally {
+    if (saved === undefined) delete process.env.GITHUB_STEP_SUMMARY;
+    else process.env.GITHUB_STEP_SUMMARY = saved;
+  }
+});
 
 test("dry ship writes nothing", async () => {
   const { run, result } = await publish({ envOver: { MODE: "dry" } });
