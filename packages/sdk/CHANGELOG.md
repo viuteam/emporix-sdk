@@ -1,5 +1,13 @@
 # @viu/emporix-sdk
 
+## 6.0.1
+
+### Patch Changes
+
+- [#490](https://github.com/viuteam/emporix-sdk/pull/490) [`1e7276c`](https://github.com/viuteam/emporix-sdk/commit/1e7276c6e7d7c63e45d53413e1a5018cea30af73) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: cart, order-v2. Type corrections from upstream: `taxAggregate.lines` on the cart and order `calculatedPrice` is now typed as an array of tax lines (it was wrongly typed as a single object), and `CartCommandResult.data` no longer includes `null` — it is an object, an array, or absent for a 204. Code that read `taxAggregate.lines.taxValue` directly must now iterate the array.
+
 ## 6.0.0
 
 ### Major Changes
