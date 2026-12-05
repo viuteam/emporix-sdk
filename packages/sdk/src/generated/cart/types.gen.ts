@@ -1627,7 +1627,7 @@ export type ExecuteCommandResult = {
         [key: string]: unknown;
     } | Array<{
         [key: string]: unknown;
-    }> | null;
+    }>;
     /**
      * Response headers for this command.
      *
@@ -1924,7 +1924,10 @@ export type CartCalculatedPrice = {
          */
         taxCode?: string;
         taxAggregate?: {
-            lines?: CalculatedPrice & {
+            /**
+             * A list of tax values grouped by `taxCode` and `taxRate`. It includes the sum of `item[].calculatedPrice.discountedPrice` or `item[].calculatedPrice.price`, `item[].calculatedPrice.fees[].discountedPrice` or `item[].calculatedPrice.fees[].price`, `calculatedPrice.totalShipping` and `calculatedPrice.paymentFees`. If any of these values have the same `taxRate` but different `taxCode`, they are listed separately. The aggregation also includes items that do not have a `taxRate` or `taxCode` defined.
+             */
+            lines?: Array<CalculatedPrice & {
                 /**
                  * Net value of the tax, value without tax.
                  */
@@ -1945,7 +1948,7 @@ export type CartCalculatedPrice = {
                  * Tax rate applied to the tax, it's the percentage at which an individual or business is taxed.
                  */
                 taxRate?: number;
-            };
+            }>;
         };
     };
 };
