@@ -29,7 +29,10 @@ await client.prices.matchByContextChunked(input, {
 Pass `throwOnAnyChunkError: true` to reject on the first failed chunk instead.
 
 **Result order is not guaranteed** across chunks — match entries back to your
-items by `priceId` / `itemRef.id`, never by position.
+items by `priceId` / `itemId.id`, never by position. Items without a matching
+price are left out of the response, so a missing entry means "no price", not a
+failed request. (`itemRef` is a deprecated mirror of `itemId`, kept for older
+code.)
 
 ## Price models
 
