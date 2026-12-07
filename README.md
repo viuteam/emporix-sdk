@@ -95,6 +95,8 @@ other single-version workflows run the version in `.nvmrc` (Node 26, the
 active LTS). The published packages support the
 Node LTS lines 22, 24 and 26: `engines.node: "^22.12.0 || ^24.0.0 || >=26.0.0"`
 — that's the support contract for consumers, not a development requirement.
+Building the packages needs a little more: tsup 9 requires Node 22.18+, 24.11+
+or 26 (the root `package.json`'s `engines`).
 
 Root `build`/`lint` are scoped to `./packages/*` (the publishable libraries);
 root `test` adds the two examples with real suites, `md-module` and
