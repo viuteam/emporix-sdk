@@ -487,15 +487,31 @@ export type CreateQuoteApprovalRequest = GenericApprovalForCreate & {
 /**
  * Approval partial update operation list.
  */
-export type UpdateApprovalRequest = Array<{
-    op: 'add' | 'remove' | 'replace';
+export type UpdateApprovalRequest = Array<ApprovalPatchOperation>;
+
+/**
+ * Approval patch operation
+ *
+ * A single partial update operation applied to the approval.
+ */
+export type ApprovalPatchOperation = {
+    /**
+     * Operation to perform. Use the lower-case values `add`, `remove` and `replace`.
+     *
+     * The upper-case values `ADD`, `REMOVE` and `REPLACE` are also accepted for backward compatibility.
+     *
+     */
+    op: 'add' | 'remove' | 'replace' | 'ADD' | 'REMOVE' | 'REPLACE';
+    /**
+     * Path of the field to change. To change `/status`, use `replace` and pass the new status in `value`.
+     */
     path: '/status' | '/details*' | '/comment' | '/approverComment' | '/resource/deliveryWindow*';
     value?: ApprovalStatus | string | {
         [key: string]: unknown;
     } | {
         [key: string]: unknown;
     };
-}>;
+};
 
 export type BasicMetadata = {
     /**

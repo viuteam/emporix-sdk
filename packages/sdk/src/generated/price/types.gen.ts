@@ -670,6 +670,19 @@ export type TierDetailsDefinitionCreation = {
 };
 
 /**
+ * itemPricesResponse
+ *
+ * Prices found for a single item.
+ */
+export type ItemPricesResponse = {
+    /**
+     * Unique identifier of the item for which the prices were searched.
+     */
+    itemId?: string;
+    prices?: Prices;
+};
+
+/**
  * matchResponse
  */
 export type MatchResponse = {
@@ -684,9 +697,9 @@ export type MatchResponse = {
      */
     priceListId?: string;
     /**
-     * Item (product or price) for which the price was matched.
+     * Item (product or SKU) for which the price was matched.
      */
-    itemRef?: {
+    itemId?: {
         /**
          * Type of the retrieved item. Possible values:
          * * `PRODUCT`
@@ -700,6 +713,12 @@ export type MatchResponse = {
          *
          */
         id?: string;
+        /**
+         * Localized name of the item, with language codes as keys.
+         */
+        name?: {
+            [key: string]: string;
+        };
     };
     /**
      * Site to which the matched price applies.
@@ -809,6 +828,8 @@ export type MatchResponse = {
     };
     /**
      * Custom price attributes.
+     *
+     * **Note**: Returned only when the matched price is a catalog price. Not returned for prices from price lists.
      */
     mixins?: {
         [key: string]: unknown;
@@ -817,7 +838,7 @@ export type MatchResponse = {
         /**
          * Version of the price object.
          */
-        version?: string;
+        version?: number;
         /**
          * Date and time when the matched price was created.
          */
@@ -826,6 +847,14 @@ export type MatchResponse = {
          * Date and time when the matched price was last modified.
          */
         modifiedAt?: string;
+        /**
+         * URLs of the schemas that define the custom price attributes in `mixins`.
+         *
+         * **Note**: Returned only when the matched price is a catalog price. Not returned for prices from price lists.
+         */
+        mixins?: {
+            [key: string]: string;
+        };
     };
     /**
      * A price tiers values for a matched price
@@ -1732,14 +1761,8 @@ export type PutPriceUpdateMultiplePricesResponses = {
 export type PutPriceUpdateMultiplePricesResponse = PutPriceUpdateMultiplePricesResponses[keyof PutPriceUpdateMultiplePricesResponses];
 
 export type DeletePriceRemovePriceData = {
-    body?: {
-        [key: string]: unknown;
-    };
+    body?: never;
     path: {
-        /**
-         * Price's unique identifier, generated when the price is created.
-         */
-        priceId: string;
         /**
          * Your Emporix tenant's name.
          *
@@ -1747,6 +1770,10 @@ export type DeletePriceRemovePriceData = {
          *
          */
         tenant: string;
+        /**
+         * Price's unique identifier, generated when the price is created.
+         */
+        priceId: string;
     };
     query?: never;
     url: '/price/{tenant}/prices/{priceId}';
@@ -1787,7 +1814,7 @@ export type DeletePriceRemovePriceError = DeletePriceRemovePriceErrors[keyof Del
 
 export type DeletePriceRemovePriceResponses = {
     /**
-     * The request was successful. The price has been updated.
+     * The request was successful. The price has been deleted.
      */
     204: void;
 };
@@ -1806,7 +1833,19 @@ export type GetPriceRetrievePriceData = {
          */
         'Accept-Language'?: string;
     };
-    path?: never;
+    path: {
+        /**
+         * Your Emporix tenant's name.
+         *
+         * **Note**: The tenant should always be written in lowercase.
+         *
+         */
+        tenant: string;
+        /**
+         * Price's unique identifier, generated when the price is created.
+         */
+        priceId: string;
+    };
     query?: {
         /**
          * If set to `true`, the response will also include the price model's details.
@@ -1871,7 +1910,19 @@ export type PutPriceUpdatePriceData = {
          */
         'Content-Language'?: string;
     };
-    path?: never;
+    path: {
+        /**
+         * Your Emporix tenant's name.
+         *
+         * **Note**: The tenant should always be written in lowercase.
+         *
+         */
+        tenant: string;
+        /**
+         * Price's unique identifier, generated when the price is created.
+         */
+        priceId: string;
+    };
     query: {
         /**
          * | Value | Description |
@@ -1989,9 +2040,11 @@ export type PostPriceMatchPricesError = PostPriceMatchPricesErrors[keyof PostPri
 
 export type PostPriceMatchPricesResponses = {
     /**
-     * OK
+     * The prices were successfully matched.
+     *
+     * Returns one matched price for each requested item that has a price. Items without a matching price are not included.
      */
-    200: MatchResponse;
+    200: Array<MatchResponse>;
 };
 
 export type PostPriceMatchPricesResponse = PostPriceMatchPricesResponses[keyof PostPriceMatchPricesResponses];
@@ -2046,8 +2099,10 @@ export type PostPriceMatchPricesByContextError = PostPriceMatchPricesByContextEr
 export type PostPriceMatchPricesByContextResponses = {
     /**
      * The prices were successfully matched.
+     *
+     * Returns one matched price for each requested item that has a price. Items without a matching price are not included.
      */
-    200: MatchResponse;
+    200: Array<MatchResponse>;
 };
 
 export type PostPriceMatchPricesByContextResponse = PostPriceMatchPricesByContextResponses[keyof PostPriceMatchPricesByContextResponses];
@@ -2105,10 +2160,7 @@ export type PostPriceSearchPricesResponses = {
     /**
      * Prices have been successfully retrieved.
      */
-    200: Array<{
-        itemId?: string;
-        prices?: Prices;
-    }>;
+    200: Array<ItemPricesResponse>;
 };
 
 export type PostPriceSearchPricesResponse = PostPriceSearchPricesResponses[keyof PostPriceSearchPricesResponses];
@@ -2278,9 +2330,7 @@ export type PostPriceCreatePriceModelResponses = {
 export type PostPriceCreatePriceModelResponse = PostPriceCreatePriceModelResponses[keyof PostPriceCreatePriceModelResponses];
 
 export type DeletePriceRemovePriceModelData = {
-    body?: {
-        [key: string]: unknown;
-    };
+    body?: never;
     path: {
         /**
          * Your Emporix tenant's name.
@@ -2733,9 +2783,7 @@ export type PostPriceSearchPriceListsResponses = {
 export type PostPriceSearchPriceListsResponse = PostPriceSearchPriceListsResponses[keyof PostPriceSearchPriceListsResponses];
 
 export type DeletePriceRemovePriceListData = {
-    body?: {
-        [key: string]: unknown;
-    };
+    body?: never;
     path: {
         /**
          * Your Emporix tenant's name.
@@ -3357,9 +3405,7 @@ export type PostPriceSearchPricesInPriceListResponses = {
 export type PostPriceSearchPricesInPriceListResponse = PostPriceSearchPricesInPriceListResponses[keyof PostPriceSearchPricesInPriceListResponses];
 
 export type DeletePriceRemovePriceFromPriceListData = {
-    body?: {
-        [key: string]: unknown;
-    };
+    body?: never;
     path: {
         /**
          * Your Emporix tenant's name.
