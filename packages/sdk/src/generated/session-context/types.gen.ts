@@ -282,6 +282,15 @@ export type PutSessionContextUpdateSessionContextData = {
 
 export type PutSessionContextUpdateSessionContextErrors = {
     /**
+     * The request is invalid, for example because the `siteCode` in the request body is not the owning site of the session customer.
+     */
+    400: {
+        /**
+         * Unique identifier of the session.
+         */
+        sessionId?: string;
+    } & ErrorMessage;
+    /**
      * A session context with the provided ID was not found.
      */
     404: {
@@ -466,6 +475,15 @@ export type PatchSessionContextUpdateAttributeSessionIdStorefrontData = {
 };
 
 export type PatchSessionContextUpdateAttributeSessionIdStorefrontErrors = {
+    /**
+     * The request is invalid, for example because the `siteCode` in the request body is not the owning site of the session customer.
+     */
+    400: {
+        /**
+         * Unique identifier of the session.
+         */
+        sessionId?: string;
+    } & ErrorMessage;
     /**
      * A session context with the provided ID was not found.
      */

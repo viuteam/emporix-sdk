@@ -884,7 +884,7 @@ export type QuoteCreateRequest = {
         };
     };
     /**
-     * The contact email that identifies the customer. Either this attribute or the `customerId` attribute is mandatory for the quote creation request.
+     * The contact email that identifies the customer. Either this attribute or the `customerId` attribute is mandatory for the quote creation request. Which customer matches the email address depends on the tenant's `customerAccountScope` configuration. For details, see the description of the quote creation endpoint.
      */
     customerEmail?: string;
 };
@@ -1665,14 +1665,9 @@ export type PostQuoteCreateQuoteData = {
 
 export type PostQuoteCreateQuoteErrors = {
     /**
-     * Unsupported content language provided.
+     * Bad Request
      */
-    400: {
-        code?: number;
-        status?: string;
-        message?: string;
-        details?: Array<string>;
-    };
+    400: ErrorResponse;
     /**
      * Given request is unauthorized - the authorization token is invalid or has expired. It usually means that tenant from the token does not match tenant from path.
      */
