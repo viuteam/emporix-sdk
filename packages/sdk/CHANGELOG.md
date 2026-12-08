@@ -1,5 +1,27 @@
 # @viu/emporix-sdk
 
+## 6.1.0
+
+### Minor Changes
+
+- [#494](https://github.com/viuteam/emporix-sdk/pull/494) [`d88066f`](https://github.com/viuteam/emporix-sdk/commit/d88066f1b62755109c026adfa929baaf542bdb91) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: approval-service,cart,customer-management,customer-segment,customer-service,iam,order-v2,payment,price,quote,returns,shopping-list
+  
+  Segment item assignments accept and return `mode` (`INCLUDE` / `EXCLUDE`), so a product can be excluded from a segment. The segment match body now uses `siteCode` instead of `site`. Shopping-list `metadata.createdAt` / `modifiedAt` are typed as ISO 8601 strings. Price match rows type `metadata.version` as a number.
+
+### Patch Changes
+
+- [#494](https://github.com/viuteam/emporix-sdk/pull/494) [`f89078d`](https://github.com/viuteam/emporix-sdk/commit/f89078d2d46eab5017019067b785a3b423103577) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - fix(price): build price matches on the spec's itemId after the upstream rename
+  
+  The Price spec now names the matched item `itemId`, as the API has always
+  returned it, and no longer declares `itemRef`. `PriceMatch` is now built on the
+  generated `itemId` type, which includes the localized `name`. The deprecated
+  `itemRef` mirror is still filled in, and a response row that carries only
+  `itemRef` still gets an `itemId`. `match` and `matchByContext` leave out items
+  without a price, so match results back to your items by `priceId` or
+  `itemId.id`.
+
 ## 6.0.1
 
 ### Patch Changes
