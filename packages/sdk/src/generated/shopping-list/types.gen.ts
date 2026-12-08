@@ -5,10 +5,10 @@ export type ClientOptions = {
     baseUrl: 'https://api.emporix.io' | (string & {});
 };
 
-export type TimeProperties = {
-    epochSecond?: number;
-    nano?: number;
-};
+/**
+ * Date and time in the ISO 8601 format, in UTC.
+ */
+export type Timestamp = string;
 
 /**
  * ShoppinglistItem
@@ -36,8 +36,8 @@ export type GetShoppingList = {
      * @deprecated
      */
     metadata?: {
-        createdAt?: TimeProperties;
-        modifiedAt?: TimeProperties;
+        createdAt?: Timestamp;
+        modifiedAt?: Timestamp;
         version?: number;
     };
     [key: string]: {
@@ -57,13 +57,13 @@ export type GetShoppingList = {
             mixins?: {
                 [key: string]: unknown;
             };
-            createdAt?: TimeProperties;
-            modifiedAt?: TimeProperties;
+            createdAt?: Timestamp;
+            modifiedAt?: Timestamp;
             version?: number;
         };
     } | string | {
-        createdAt?: TimeProperties;
-        modifiedAt?: TimeProperties;
+        createdAt?: Timestamp;
+        modifiedAt?: Timestamp;
         version?: number;
     } | undefined;
 };

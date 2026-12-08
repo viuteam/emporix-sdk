@@ -273,4 +273,15 @@ describe("PriceService — itemId normalization", () => {
     expect(out[0]?.itemId?.id).toBe("p-1");
     expect(out[0]?.itemRef?.id).toBe("p-1");
   });
+
+  it("fills itemId from a row that carries only the legacy itemRef", async () => {
+    server.use(
+      http.post("https://api.emporix.io/price/acme/match-prices", () =>
+        HttpResponse.json([{ priceId: "pr1", itemRef: { itemType: "PRODUCT", id: "p-legacy" } }]),
+      ),
+    );
+    const [m] = await svc().match({ items: [{ itemId: { itemType: "PRODUCT", id: "p-legacy" } }] } as never);
+    expect(m?.itemId).toEqual({ itemType: "PRODUCT", id: "p-legacy" });
+    expect(m?.itemRef).toEqual({ itemType: "PRODUCT", id: "p-legacy" });
+  });
 });

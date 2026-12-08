@@ -34,27 +34,28 @@ export interface PriceMatchItemRef {
 }
 
 /**
- * A resolved price. Superset of the generated match-response schema: the
- * deployed API returns the matched item under `itemId` (with a localized
- * `name`), while the OpenAPI doc/codegen call it `itemRef`.
+ * A resolved price: the generated match-response schema, plus the deprecated
+ * `itemRef` mirror. Older OpenAPI docs named the matched item `itemRef`; the
+ * deployed API has always returned `itemId`, and the spec now says so too.
  */
-export type PriceMatch = Omit<MatchResponse, "itemRef"> & {
+export type PriceMatch = Omit<MatchResponse, "itemId"> & {
   /** Item the price was matched for, as returned by the API. */
   itemId?: PriceMatchItemRef;
   /**
-   * @deprecated The OpenAPI doc names this `itemRef`, but the deployed API
-   * returns `itemId`. Mirrored from `itemId` for back-compat — prefer `itemId`.
+   * @deprecated Older OpenAPI docs named this `itemRef`, but the API returns
+   * `itemId`. Mirrored from `itemId` for back-compat — prefer `itemId`.
    */
   itemRef?: PriceMatchItemRef;
 };
 
 /**
- * Normalizes a raw match row: the deployed API returns `itemId`, while the
- * codegen type calls it `itemRef`. Expose `itemId` canonically and mirror it
- * to the deprecated `itemRef` so existing consumers keep working.
+ * Normalizes a raw match row: exposes `itemId` canonically and mirrors it to
+ * the deprecated `itemRef` so existing consumers keep working. A row that
+ * still carries only `itemRef` (the shape older docs described) is accepted.
  */
 function normalizeMatch(raw: MatchResponse): PriceMatch {
-  const itemId = (raw as MatchResponse & { itemId?: PriceMatchItemRef }).itemId ?? raw.itemRef;
+  const itemId: PriceMatchItemRef | undefined =
+    raw.itemId ?? (raw as { itemRef?: PriceMatchItemRef }).itemRef;
   const base = raw as PriceMatch;
   if (!itemId) return base;
   // Mirror only id/type into the deprecated itemRef (drop name); build without

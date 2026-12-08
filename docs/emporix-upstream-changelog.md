@@ -5,6 +5,67 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-07 — price, customer-segment, shopping-list, approval, payment, restrictions
+
+Vendored by the daily sync in viuteam/emporix-sdk#493 (12 services), from
+upstream emporix/api-references
+[#692](https://github.com/emporix/api-references/pull/692) (price match/search
+responses), [#691](https://github.com/emporix/api-references/pull/691)
+(shopping-list timestamps),
+[#685](https://github.com/emporix/api-references/pull/685) (approval PATCH ops),
+[#686](https://github.com/emporix/api-references/pull/686) (payment mode by id),
+[#636](https://github.com/emporix/api-references/pull/636) (segment product
+exclusion) and [#703](https://github.com/emporix/api-references/pull/703)
+(restriction descriptions), all merged 2026-12-07. **0 new endpoints, 0
+removed, 0 newly deprecated**, measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`). Every changed
+service is fully covered. The only uncovered operations are the documented
+exclusions.
+
+### Facade fix
+
+- **price**: the spec now names the matched item `itemId` (with a localized
+  `name`), the way the API has always returned it, and drops `itemRef`. Before
+  this change, `PriceService` had worked around the old name with
+  `Omit<MatchResponse, "itemRef">` and `raw.itemRef`. With the old name gone,
+  `@viu/emporix-sdk` no longer compiled. `PriceMatch` now builds on the
+  generated `itemId`. The deprecated `itemRef` mirror is still filled in, and a
+  row that carries only `itemRef` still gets an `itemId`.
+
+### Fields
+
+Nothing to build. The facade types alias the generated ones, so these arrived
+with the sync. They did need documenting:
+
+| Where | Field | Note |
+|---|---|---|
+| customer-segment: `SegmentItemInput` / `SegmentItemBulkInput` (`ItemAssignmentUpsert*`) | `mode?: "INCLUDE" \| "EXCLUDE"` | new: excludes a product from a segment. When omitted, the assignment is stored as `INCLUDE`. `EXCLUDE` is for products only |
+| customer-segment: `SegmentItem` (`ItemAssignmentResponse`) | `mode` (required) | always returned. An assignment stored without `mode` reads as `INCLUDE` |
+| customer-segment: `SegmentMatchInput` (`Match`) | `siteCode` replaces `site` | a spec correction. Code that sends `site` stops compiling |
+| shopping-list: item and list `metadata` | `createdAt` / `modifiedAt` are ISO 8601 strings | were documented as `{ epochSecond, nano }` objects |
+| price: `PriceMatch` | `itemId.name`, `metadata.mixins`. `metadata.version` is now `number` | `mixins` and `metadata.mixins` are returned only for catalog prices, not for prices from price lists |
+| approval: PATCH operations | `op` also accepts `ADD` / `REMOVE` / `REPLACE` | lower case is the documented form. Upper case is kept for backward compatibility |
+| payment: `paymentModes.getMode` | response is a single mode | the facade already typed it as one `PaymentMode` |
+
+### Behaviour
+
+- **price**: `match` / `matchByContext` return one entry per item that has a
+  price. Items without a price are left out of the response; they are not an
+  error.
+- **customer-segment**: in `match`, a product assigned with `EXCLUDE` does not
+  match that segment, even if a category of the segment contains it. In a bulk
+  upsert, a category item with `EXCLUDE` gets a per-item `400` inside the `207`,
+  and an unknown `mode` rejects the whole request with `400`. Item-assignment
+  lists can filter with `q=mode:EXCLUDE`. Assignments stored without `mode` do
+  not match `q=mode:INCLUDE`.
+- **restrictions** (cart, customer, legal entity, order, quote, return, IAM
+  group): the descriptions now say how each entity's `restriction` is set at
+  creation and who may change it. A restriction-limited scope (for example
+  `order.order_read--DE#AT`) hides entities *without* a restriction and answers
+  `404` for them. Restriction-aware scopes are generated only from predefined
+  access controls, never from custom ones. This is documentation of existing
+  behaviour; nothing changed in the facades.
+
 ## 2026-12-04 — cart, order-v2: `taxAggregate.lines` is an array, execute body not nullable
 
 Vendored by the daily sync in viuteam/emporix-sdk#489, from upstream

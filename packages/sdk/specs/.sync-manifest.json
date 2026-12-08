@@ -1,268 +1,268 @@
 {
-  "generatedAt": "2026-12-04T14:39:15.732Z",
+  "generatedAt": "2026-12-07T19:00:52.079Z",
   "services": {
     "customer": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/companies-and-customers/customer-management/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "24df909be2e0510ed9600715cdebd4861cde6f7d32f67fc8de01eee813b5a807"
     },
     "product": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/products-labels-and-brands/product-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "23e9f3f4ce14f8082725e628fe6487fb436be4e7e541200e27745804b42483ab"
     },
     "category": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/catalogs-and-categories/category-tree/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "6c9e57f4e209f9cf8c42957ebff726b93436e585d48aa14006f5511c01f6d4e8"
     },
     "cart": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/checkout/cart/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "5b1ad68a701716c1c8ef406f6483fd224b903e882e26e365b7915d5bc61be9e4"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "469be271b2fa5fd7271859abc11f010e4af6537ee32dac2f81708dd09f156b9a"
     },
     "checkout": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/checkout/checkout/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "210404df94bd7b1cbb0da0d4e28d460bff8dabe179015e9d0bcc127d812b5d67"
     },
     "payment": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/checkout/payment-gateway/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "23999e8748cd164b7914a29feda57a5dfb49891871957a7253f7bbaad8b6d515"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "f86d323532e34b94ee31dc772e544ba9b7dd33cb080fe27bceb1538e5071bf78"
     },
     "price": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/prices-and-taxes/price-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "4fa2fcf8793e137eb009d99cd5482d300e877a6c709b7f622d48df631328fec3"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "eaa9868335772a90e6b143fa34f353c95f7ffeec79bc7c613a3fff82d1750707"
     },
     "tax-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/prices-and-taxes/tax-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "eeed47fd48a6e674e913eda4b9064d7ab2d021d2a9074a8bd8cd37435ebb007c"
     },
     "media": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/media/media/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "08459fe91d41ba5f48be8b17c5178ce62c19e4ad38c0ef8a0aeff49e0a245f8a"
     },
     "customer-segment": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/companies-and-customers/customer-segments/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "015037c4ec46da32eb5882650f40385975b098a678f69129cce8db6b298bf90a"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "d2b02ec1cb3a338723b95fa6ab1d87bd34bd8348523dadf1dcd623bd1efee4c3"
     },
     "configuration": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/configuration/configuration-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "4828141d03579294e9c05fde2e7dfa1dae9dba3b954eb3be50b535b138708840"
     },
     "ai-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/artificial-intelligence/ai-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "081c9b0d3e2922ea154db8221654506f9a054e28aeb645d8506843a077ba2a75"
     },
     "shopping-list": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/checkout/shopping-list/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "2b1a3ca78ff26d21aa49b297d298d7dc16796311cfae774c8243096f244bf7de"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "28adcaa542d7379c6a5a74f6542d44efc16bb330977257c8e2df3c6299a23882"
     },
     "ai-rag-indexer": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/artificial-intelligence/ai-rag-indexer/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "462e0eb857973e6264c41103c2a1df4a2b70947a5ecdb383c75cd0effc9a52db"
     },
     "sequential-id": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/utilities/sequential-id/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "148e2e9d1d8f28485a894dc7ea512103531fd06e318182da36a5b2282862c89b"
     },
     "fee": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/checkout/fee/api-reference/api.yml",
       "specVersion": "v1",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "70835ec39ff1f5e4b786e16f0559cb958565cdb09937ffc2749fb2c9add5ecf1"
     },
     "webhook": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/webhooks/webhook-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "15032c2ec235ff99d4c9092a93f434f99edbc406a100c843f41d2d317975dc11"
     },
     "schema": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/utilities/schema/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "edc508941e6d2f8442992dd164dc332e4aec9f23776af867046b54bae50d571e"
     },
     "import-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/utilities/import-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "2a5d60521426eee9df47ab052d5c08444b97eebb12d17d1471467b518c42f7d9"
     },
     "search-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/utilities/search-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "313685f5cc82f728fe4d51284d6a3fc2489b231924557b4fe618db815183d76d"
     },
     "audit-logs-changelog": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/utilities/audit-logs-changelog/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "fa37a0d0033d91a2564e6b3b08028bf398505fdcd8a8f1bb0197ef1bac0dc987"
     },
     "coupon": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/rewards-and-promotions/coupon/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "b699df1edd8c848c217887008a6c150af5179edea3ac52eaa3492b9dc427b600"
     },
     "reward-points": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/rewards-and-promotions/reward-points/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "f13981e2e3f3c004062699eb4069d70b9a01bee0b124e7f9ac674de24fc648dc"
     },
     "brand-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/products-labels-and-brands/brand-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "5fb03cd2092131dc1c1e5de4c41dba9e4299610021c9f27b04c6c13da07754a0"
     },
     "label-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/products-labels-and-brands/label-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "14b3aac986349207df4eddf4b2b8871bfe0366d82aad86aea88961680e9a8c54"
     },
     "country-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/configuration/country-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "5d5768b7cc1c262fd4e6fc0dcfe411baec56fea5f155b3f7718e1f78af08cd2d"
     },
     "currency-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/configuration/currency-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "7781d0e0a3582edfee440b8e8fcd3683df7e76024f21d5cea52ddb328349a1bb"
     },
     "shipping": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/delivery-and-shipping/shipping/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "d72fbd62cfba207149264658fc29dcd08dbff716259b528cd5659acdfeeae56b"
     },
     "order-v2": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/orders/order/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "5433c6b7f0d359271f244716a62873f0946ef17a9bf0d76aa84e91635b3babb6"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "fb1176b09a3132287dad87f90ceaa4c5fb0da2bc0e60b3baed4531eae4a72c3c"
     },
     "returns": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/orders/returns/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "fae028d0eeb35f16f1ff6a8f2fa1fe5b1a7d8f40c74cbb7151e639cc35901185"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "56e32ce57e63652c4a647b7127eea7da3e13f834e387d2b9cf12a65a4af3dfde"
     },
     "indexing-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/configuration/indexing-service/api-reference/api.yml",
       "specVersion": "v1",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "8373930236aa3910b6d282045122ede1abdec72b5a10a52943c8837ab8c4ce0c"
     },
     "unit-handling-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/configuration/unit-handling-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "1f1a484b5db154a31d7d209d8fe01a535b2773326d3d9e4130629f945e8f6e81"
     },
     "catalog": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/catalogs-and-categories/catalog/api-reference/api.yml",
       "specVersion": "1.0.0",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "0b69cbad4c88f05762aa22de01f859feddfd6023cd03e3a1dc7ae637cfc99130"
     },
     "vendor-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/companies-and-customers/vendor-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "7ff131372a1dbae1877bb6a34c75f7fa92da0c1fa8097d872fdc244ef19171a4"
     },
     "customer-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/companies-and-customers/customer-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "29a6006362150f774d19326e91ab8933b428c9f744639ffce499193c2c629b8a"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "17d6de207a2b97b0ea6f6db00776e32e8566cbf94187f057af4b6c091f639675"
     },
     "customer-management": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/companies-and-customers/client-management/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "71809fbf328005f3a94de0a2758d3a809026027877f5f4f656f4385d232af04a"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "7d7c9388574bf99b2b598a0c383baa9cf68531a903c4da2344293fc7595edfcf"
     },
     "approval-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/companies-and-customers/approval-service/approval-api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "e6ce8ceb7e8281dbfc50484a2f85598598bb411b5e0251eea318f4fb65e01c6d"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "f3f85df9de3adafacdc1c1b7d6e29898ecceeed269730b0e7513a40987465207"
     },
     "iam": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/users-and-permissions/iam/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "54f417e4eac929d2a2de254849adf28e9a8cac8fbd375a8840fe41e5270c1b34"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "de0febd5639bf61d1c664879967f9ebf1367e972a6591f03d785b83079712667"
     },
     "availability": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/orders/availability/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "41547aa747b6ee94c1c0ab86abd15cd18367a473e536c0217ec5937bbcf7bc0a"
     },
     "oauth-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/authentication/oauth-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "bec87919553f7d68754725f6dcf6c9270e56925a6c7b15083cabe41c433fdab5"
     },
     "site-settings-service": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/configuration/site-settings-service/api-reference/api.yml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "0326b1e07b42047d7953c5bc7bd2cb5e2d6d7343b3f1053129873b1a24b7b475"
     },
     "invoice": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/orders/invoice/api-reference/api.yaml",
       "specVersion": "1.0.0",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "75350daceb1be9dbf9013a68d1ca6c45231c7d8fc6c52685263d9f2d94e1e043"
     },
     "quote": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/quotes/quote/api-reference/api.yaml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
-      "sha256": "7d300efc80a399b02212e016605fdf670900ede90471c140c656e390f157f810"
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
+      "sha256": "65cfba495eda21a3e14f0a90ac69a1f6c2ea99b32f89d96c21d513ced04cca5a"
     },
     "session-context": {
       "url": "https://raw.githubusercontent.com/emporix/api-references/refs/heads/main/users-and-permissions/session-context/api-reference/api.yaml",
       "specVersion": "",
-      "fetchedAt": "2026-12-04T14:39:15.732Z",
+      "fetchedAt": "2026-12-07T19:00:52.079Z",
       "sha256": "c97d2c48e3ba368d10cf571f15201cba75f7a951b0f43ade0e4e7fb509243086"
     }
   }

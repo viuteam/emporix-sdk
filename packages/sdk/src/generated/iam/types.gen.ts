@@ -47,7 +47,7 @@ export type AccessControlQueryDocument = {
      */
     scopes?: Array<string>;
     /**
-     * Determines whether this access control generates scopes with restriction suffixes when assigned to a group that has restrictions defined. When `true`, the generated scopes will include restrictions (e.g. order.`order_manage--DE`) based on the group's restrictions list. When `false`, scopes are generated without restriction suffixes regardless of the group's restrictions.
+     * Determines whether this access control generates scopes with restriction suffixes when assigned to a group that has restrictions defined. When `true`, the generated scopes include the group's restrictions, for example `quote.quote_manage--DE`. When `false`, the scopes have no restriction suffix, regardless of the group's restrictions. Only predefined access controls can be restriction-aware. Custom access controls always generate scopes without a restriction suffix.
      */
     restrictionAware?: boolean;
     /**
@@ -675,7 +675,7 @@ export type AccessControlQueryDocumentWritable = {
      */
     scopes?: Array<string>;
     /**
-     * Determines whether this access control generates scopes with restriction suffixes when assigned to a group that has restrictions defined. When `true`, the generated scopes will include restrictions (e.g. order.`order_manage--DE`) based on the group's restrictions list. When `false`, scopes are generated without restriction suffixes regardless of the group's restrictions.
+     * Determines whether this access control generates scopes with restriction suffixes when assigned to a group that has restrictions defined. When `true`, the generated scopes include the group's restrictions, for example `quote.quote_manage--DE`. When `false`, the scopes have no restriction suffix, regardless of the group's restrictions. Only predefined access controls can be restriction-aware. Custom access controls always generate scopes without a restriction suffix.
      */
     restrictionAware?: boolean;
     /**

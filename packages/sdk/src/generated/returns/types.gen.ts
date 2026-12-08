@@ -117,7 +117,7 @@ export type MetadataResponse = MetadataUpdate & {
 /**
  * Site copied from the orders
  *
- * Site and access boundary copied from the referenced orders. You can send these fields on the create request. The create response returns only the new return id. Retrieved return documents include the fields. Update and patch request bodies do not accept them.
+ * Site and restriction copied from the referenced orders. You can send these fields on the create request. The create response returns only the new return id. Retrieved return documents include the fields. Update and patch request bodies do not accept them.
  *
  */
 export type ReturnSite = {
@@ -127,8 +127,15 @@ export type ReturnSite = {
      */
     siteCode?: string;
     /**
-     * Access boundary copied from the referenced orders, together with `siteCode`. You can omit it. If you send it, it must match the orders. Every order in the return must use the same restriction.
-     * An employee scope with a site suffix, such as `returns.returns_read--DE`, can access only returns whose `restriction` is in that list. A scope without a suffix can access every return. A return with no `restriction` is hidden from a site-limited employee.
+     * Access control identifier that determines which employees can view or manage the return.
+     *
+     * **Value at creation**: The service copies the restriction from the referenced orders, together with `siteCode`. You can omit it. If you send it, it must match the orders. Every order in the return must use the same restriction. If the orders have no restriction, the return has none. The return's `siteCode` is not used as a restriction.
+     *
+     * **Changing the value**: The restriction cannot be changed after creation.
+     *
+     * **Restriction-limited access**: A restriction-limited scope, such as `returns.returns_read--DE#AT`, gives access only to returns whose restriction is one of the values in the scope suffix. A global scope gives access to every return. A return with no `restriction` is hidden from an employee with a restriction-limited scope.
+     *
+     * For more information, see [Site Permissions](https://app.gitbook.com/s/bTY7EwZtYYQYC6GOcdTj/system-management/authentication-and-authorization/authorization/site-permissions).
      *
      */
     restriction?: string;
@@ -781,7 +788,7 @@ export type PostReturnsCreateReturnErrors = {
         };
     };
     /**
-     * The caller is not allowed to create the return. A missing `returns.returns_manage` or `returns.returns_manage_own` scope returns `The access to the requested resource has been forbidden by the server.` A site-limited employee who creates a return outside that site, including a return whose copied `restriction` is empty, returns `Creating a return for this site is not allowed.`
+     * The caller is not allowed to create the return. A missing `returns.returns_manage` or `returns.returns_manage_own` scope returns `The access to the requested resource has been forbidden by the server.` An employee with a restriction-limited scope who creates a return whose copied `restriction` is not in the scope suffix, or is empty, gets `Creating a return for this site is not allowed.`
      *
      */
     403: CoreErrorMessage;
@@ -853,7 +860,7 @@ export type DeleteReturnsRemoveReturnErrors = {
      */
     403: CoreErrorMessage;
     /**
-     * The return does not exist, or a site-limited employee cannot see it. A return with no `restriction` is hidden from a site-limited employee. The message is the same in both cases.
+     * The return does not exist, or an employee with a restriction-limited scope cannot see it. A return with no `restriction` is hidden from such an employee. The message is the same in both cases.
      *
      */
     404: ReturnErrorMessage;
@@ -909,7 +916,7 @@ export type GetReturnsRetrieveReturnErrors = {
      */
     403: CoreErrorMessage;
     /**
-     * The return does not exist, or a site-limited employee cannot see it. A return with no `restriction` is hidden from a site-limited employee. The message is the same in both cases.
+     * The return does not exist, or an employee with a restriction-limited scope cannot see it. A return with no `restriction` is hidden from such an employee. The message is the same in both cases.
      *
      */
     404: ReturnErrorMessage;
@@ -968,7 +975,7 @@ export type PatchReturnsUpdateReturnErrors = {
      */
     403: CoreErrorMessage;
     /**
-     * The return does not exist, or a site-limited employee cannot see it. A return with no `restriction` is hidden from a site-limited employee. The message is the same in both cases.
+     * The return does not exist, or an employee with a restriction-limited scope cannot see it. A return with no `restriction` is hidden from such an employee. The message is the same in both cases.
      *
      */
     404: ReturnErrorMessage;
@@ -1034,7 +1041,7 @@ export type PutReturnsUpdateReturnErrors = {
      */
     403: CoreErrorMessage;
     /**
-     * The return does not exist, or a site-limited employee cannot see it. A return with no `restriction` is hidden from a site-limited employee. The message is the same in both cases.
+     * The return does not exist, or an employee with a restriction-limited scope cannot see it. A return with no `restriction` is hidden from such an employee. The message is the same in both cases.
      *
      */
     404: ReturnErrorMessage;

@@ -85,7 +85,10 @@ export type MatchItem = {
 export type Match = {
     items: Array<MatchItem>;
     segmentIds: Array<string>;
-    site: string;
+    /**
+     * Code of the site to check the items for.
+     */
+    siteCode: string;
 };
 
 export type CustomerAssignmentUpsert = {
@@ -168,6 +171,13 @@ export type GroupAssignmentResponse = {
 
 export type ItemAssignmentUpsert = {
     /**
+     * Determines whether the item is included in the customer segment or excluded from it. Possible values are `INCLUDE` and `EXCLUDE`.
+     * When `mode` is omitted on create or update, the assignment is stored as `INCLUDE`.
+     * `EXCLUDE` is supported for products only. A category assignment with `mode` set to `EXCLUDE` is rejected.
+     *
+     */
+    mode?: 'INCLUDE' | 'EXCLUDE';
+    /**
      * A key-value map of additional attributes.
      */
     mixins?: {
@@ -210,6 +220,12 @@ export type ItemAssignmentResponse = {
      */
     type?: 'PRODUCT' | 'CATEGORY';
 } & ItemAssignmentUpsert & {
+    /**
+     * Assignment mode returned for every item assignment. Possible values are `INCLUDE` and `EXCLUDE`.
+     * When `mode` was omitted on create or update, or the assignment was stored without it, `INCLUDE` is returned.
+     *
+     */
+    mode: 'INCLUDE' | 'EXCLUDE';
     metadata?: MetadataResponse;
 };
 
@@ -2682,6 +2698,10 @@ export type GetCustomerSegmentRetrieveItemResponses = {
 export type GetCustomerSegmentRetrieveItemResponse = GetCustomerSegmentRetrieveItemResponses[keyof GetCustomerSegmentRetrieveItemResponses];
 
 export type PutCustomerSegmentUpdateItemData = {
+    /**
+     * Optional assignment payload. When the body is omitted, the assignment is stored with `mode` set to `INCLUDE`.
+     *
+     */
     body?: ItemAssignmentUpsert;
     path: {
         /**
@@ -2854,7 +2874,8 @@ export type PutCustomerSegmentUpdateItemsBulkError = PutCustomerSegmentUpdateIte
 
 export type PutCustomerSegmentUpdateItemsBulkResponses = {
     /**
-     * Multi-status response.
+     * Multi-status response. Includes a per-item 400 status when a category item uses `mode` set to `EXCLUDE`, while successful items still complete.
+     *
      */
     207: Array<BulkAssignmentResponse>;
 };

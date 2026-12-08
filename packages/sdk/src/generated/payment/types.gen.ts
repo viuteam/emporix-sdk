@@ -827,9 +827,9 @@ export type GetPaymentGatewayRetrievePaymentModeFrontendError = GetPaymentGatewa
 
 export type GetPaymentGatewayRetrievePaymentModeFrontendResponses = {
     /**
-     * Payment modes configured in the payment-gateway service for a given tenant that returns only properties publicly available.
+     * Payment mode configured in the payment-gateway service for a given tenant that returns only properties publicly available.
      */
-    200: PaymentModesFrontendResponse;
+    200: PaymentModeFrontendResponse;
 };
 
 export type GetPaymentGatewayRetrievePaymentModeFrontendResponse = GetPaymentGatewayRetrievePaymentModeFrontendResponses[keyof GetPaymentGatewayRetrievePaymentModeFrontendResponses];
