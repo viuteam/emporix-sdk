@@ -7,6 +7,7 @@ import type {
   Address as GeneratedAddress,
   CustomerSignup,
   CustomerUpdateDto,
+  PasswordAuthentication,
   PasswordChangeDto,
   PasswordResetRequestDto,
   PasswordUpdate,
@@ -58,8 +59,16 @@ export type ChangeEmailInput = ChangeEmailRequestDto;
 export type ConfirmEmailChangeInput = UpdateEmail;
 export type ResendActivationInput = RefreshToken;
 /**
+ * Login body: `email`, `password` and, on a tenant whose `customerAccountScope`
+ * is `SITE`, the `siteCode` of the account to log in to. A `TENANT`-scope
+ * tenant answers `401` when `siteCode` is sent; a `SITE`-scope tenant answers
+ * `401` when it is missing.
+ */
+export type LoginInput = PasswordAuthentication;
+/**
  * What `validateToken` reports about a customer token: `scope` is the
- * space-separated scope list, plus `sessionId`, `email`, `legalEntityId` and
+ * space-separated scope list, plus `sessionId`, `email`, `legalEntityId`,
+ * `siteCode` (the token's site; an empty string for a token without one) and
  * `expires_in`. Every field is optional upstream.
  */
 export type CustomerTokenValidation = ValidateTokenResponse;
@@ -129,9 +138,13 @@ export class CustomerService {
    * Logs a customer in. Threads the anonymous token so the session (and its
    * cart) survives — losing it silently creates a new session per Emporix docs.
    * Wire `accessToken` is mapped to `customerToken`.
+   *
+   * Site-scoped accounts (`customerAccountScope: SITE`): pass `siteCode` to
+   * select the account of that email address on that site; the returned
+   * customer token then carries the site. See {@link LoginInput}.
    */
   async login(
-    creds: { email: string; password: string },
+    creds: LoginInput,
     opts: { anonymousToken?: string } = {},
     auth: AuthContext = { kind: "anonymous" },
   ): Promise<CustomerSession> {
@@ -200,9 +213,20 @@ export class CustomerService {
    * Default auth: anonymous (Emporix requires an anonymous Bearer). The
    * response has no `session_id` and returns `expires_in` as a string —
    * normalized to a number here.
+   *
+   * `siteCode` (only for `customerAccountScope: SITE`) names the site of the
+   * customer account when the selected `socialLogin` configuration entry has
+   * no `site_code`, and overrides it when it has one. A `TENANT`-scope tenant
+   * answers `400` when it is sent.
    */
   async socialLogin(
-    input: { code: string; redirectUri: string; codeVerifier?: string; sessionId?: string },
+    input: {
+      code: string;
+      redirectUri: string;
+      codeVerifier?: string;
+      sessionId?: string;
+      siteCode?: string;
+    },
     auth: AuthContext = { kind: "anonymous" },
   ): Promise<CustomerSession> {
     const query: Record<string, string> = {
@@ -210,6 +234,7 @@ export class CustomerService {
       redirect_uri: input.redirectUri,
     };
     if (input.codeVerifier) query.code_verifier = input.codeVerifier;
+    if (input.siteCode !== undefined) query.siteCode = input.siteCode;
     const wire = await this.ctx.http.request<WireSession>({
       method: "POST",
       path: `/customer/${this.ctx.tenant}/socialLogin`,
@@ -227,13 +252,20 @@ export class CustomerService {
    * Default auth: anonymous. `config` selects a site-specific IdP config
    * (multi-site); omit for the tenant default. Returns `session_id` and a
    * fresh `saas_token`; `expires_in` is an integer (normalized anyway).
+   *
+   * `siteCode` (only for `customerAccountScope: SITE`) names the site of the
+   * customer account when the selected `tokenExchange` entry has no
+   * `site_code`, and overrides it when it has one. Without a site from either
+   * source, or with an unknown one, Emporix answers `400`; so does a
+   * `TENANT`-scope tenant when `siteCode` is sent.
    */
   async exchangeToken(
-    input: { subjectToken: string; config?: string },
+    input: { subjectToken: string; config?: string; siteCode?: string },
     auth: AuthContext = { kind: "anonymous" },
   ): Promise<CustomerSession> {
     const query: Record<string, string> = { subjectAccessToken: input.subjectToken };
     if (input.config) query.config = input.config;
+    if (input.siteCode !== undefined) query.siteCode = input.siteCode;
     const wire = await this.ctx.http.request<WireSession>({
       method: "POST",
       path: `/customer/${this.ctx.tenant}/exchangeauthtoken`,
@@ -254,7 +286,7 @@ export class CustomerService {
 
   /**
    * Validates a customer token and returns what the tenant knows about it —
-   * `scope`, `sessionId`, `email`, `legalEntityId`, `expires_in`
+   * `scope`, `sessionId`, `email`, `legalEntityId`, `siteCode`, `expires_in`
    * (`GET /validateauthtoken`). Requires customer/raw auth.
    *
    * An invalid or expired token answers `401`, which surfaces as

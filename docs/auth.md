@@ -208,11 +208,13 @@ The SDK supports both Emporix customer SSO flows directly:
 
 - **Authorization Code (SSO):** the storefront performs the IdP redirect and
   PKCE itself, then calls `customers.socialLogin({ code, redirectUri,
-  codeVerifier?, sessionId? })` (default `anonymous` auth). Emporix has no
-  `/authorize` endpoint — only the code exchange is the SDK's concern.
+  codeVerifier?, sessionId?, siteCode? })` (default `anonymous` auth). Emporix
+  has no `/authorize` endpoint — only the code exchange is the SDK's concern.
 - **RFC 8693 Token Exchange:** `customers.exchangeToken({ subjectToken,
-  config? })` exchanges an external IdP JWT for an Emporix session (default
-  `anonymous` auth; `config` selects a per-site IdP config).
+  config?, siteCode? })` exchanges an external IdP JWT for an Emporix session
+  (default `anonymous` auth; `config` selects a per-site IdP config).
+
+`siteCode` only applies to site-scoped accounts; see the next section.
 
 Both return a `CustomerSession` (the caller then uses `auth.customer(token)`),
 and `useCustomerSession().socialLogin` / `.exchangeToken` store it like
@@ -222,10 +224,54 @@ is a string from `socialLogin` and an integer from `exchangeToken` — the SDK
 normalizes both to a number. `auth.raw(jwt)` and a custom `tokenProvider`
 remain available for any flow the SDK does not model.
 
+## Site-scoped customer accounts (`customerAccountScope: SITE`)
+
+The tenant configuration key `customerAccountScope` decides how Emporix
+identifies a customer account. It is `TENANT` unless changed: one email
+address, one account in the whole tenant. With `SITE`, the same email address
+can have a separate account on each site, and every new customer gets an
+immutable **owning site** (`Customer.siteCode`). A changed value can take up to
+an hour to apply.
+
+In a `SITE` tenant, the auth calls have to name the site. In a `TENANT` tenant
+they must **not**: sending a site there is rejected.
+
+| Call | Where the site goes | `SITE` tenant without it | `TENANT` tenant with it |
+|---|---|---|---|
+| `customers.signup` | top-level `siteCode` (not `customerDetails.siteCode`, which is always `400`) | `400` | `400` |
+| `customers.login` | `siteCode` in the body | `401` | `401` |
+| `customers.requestPasswordReset` | `site` | `401` | accepted; only picks the reset-link URL |
+| `customers.resendActivation` | `siteCode` | `400` | `400` |
+| `customers.socialLogin` / `exchangeToken` | `siteCode`, or the `site_code` of the selected config entry; `siteCode` wins | `400` | `400` |
+
+```ts
+const session = await client.customers.login({
+  email: "jane@example.com",
+  password,
+  siteCode: "dealer_a",
+});
+```
+
+The customer token then carries that site (`validateToken().siteCode`), and the
+other services enforce it:
+
+- **cart**: `carts.getCurrent` may omit `siteCode` — Emporix then uses the
+  owning site, or the tenant's default site. A cart on a different site than
+  the token answers `403`; `getCurrent({ create: true })` with a foreign
+  `siteCode` answers `404`, so it returns `null`. `carts.changeSite` cannot move
+  such a customer's cart, and `carts.update` ignores `siteCode` in the body.
+- **checkout**: a cart or quote on another site than the token is rejected with
+  `403`.
+- **orders**: the customer's order list only shows orders on the token's site;
+  an order on another site, or on none, answers `403`.
+- **errors to expect**: signup and login answer `503` when Emporix cannot read
+  the scope configuration or the site settings. Retry those later.
+
 ## Inspecting a token you did not mint
 
 `customers.validateToken(auth)` asks the tenant what a customer token actually
-carries — `scope` (space-separated), `sessionId`, `email`, `legalEntityId` and
+carries — `scope` (space-separated), `sessionId`, `email`, `legalEntityId`,
+`siteCode` (the token's site; an empty string for a token without one) and
 `expires_in`:
 
 ```ts

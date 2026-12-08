@@ -141,7 +141,14 @@ export class CartService {
     return `/cart/${this.ctx.tenant}/carts`;
   }
 
-  /** Creates a cart. */
+  /**
+   * Creates a cart.
+   *
+   * Site rules (`customerAccountScope: SITE`): for a customer with an owning
+   * site, an omitted or empty `siteCode` becomes that site and any other value
+   * answers `400`. Without such a customer, an omitted `siteCode` becomes the
+   * tenant's default site.
+   */
   async create(
     input: CreateCartInput | undefined,
     auth: AuthContext,
@@ -173,12 +180,22 @@ export class CartService {
    *
    * Returns `null` on 404 (no cart found and `create` was not set). All other
    * errors are propagated.
+   *
+   * `siteCode` is optional: when omitted, Emporix uses the customer's owning
+   * site (site-scoped accounts, `customerAccountScope: SITE`), otherwise the
+   * tenant's default site. Two site rules surface as errors here:
+   * - with `create: true` and a customer who has an owning site, a `siteCode`
+   *   naming another site creates nothing and answers `404` — so this method
+   *   returns `null` even though `create` was set;
+   * - a matching cart on a site other than the customer token's site answers
+   *   `403` (not for callers with `cart.cart_manage`).
    */
   async getCurrent(
     auth: AuthContext,
-    opts: { siteCode: string; type?: string; legalEntityId?: string; create?: boolean },
+    opts: { siteCode?: string; type?: string; legalEntityId?: string; create?: boolean } = {},
   ): Promise<Cart | null> {
-    const query: Record<string, string | number> = { siteCode: opts.siteCode };
+    const query: Record<string, string | number> = {};
+    if (opts.siteCode !== undefined) query.siteCode = opts.siteCode;
     if (opts.type !== undefined) query.type = opts.type;
     if (opts.legalEntityId !== undefined) query.legalEntityId = opts.legalEntityId;
     if (opts.create) query.create = "true";
@@ -332,7 +349,12 @@ export class CartService {
     return this.get(cartId, cartAuth);
   }
 
-  /** Changes the cart's site (re-prices to the new site's currency), then returns the updated cart. */
+  /**
+   * Changes the cart's site (re-prices to the new site's currency), then
+   * returns the updated cart. A cart whose customer has an owning site
+   * (`customerAccountScope: SITE`) cannot move: any other `siteCode` answers
+   * `400` and the site stays unchanged.
+   */
   async changeSite(cartId: string, siteCode: string, auth: AuthContext): Promise<Cart> {
     const cartAuth = requireCartAuth(auth);
     await this.ctx.http.request<void>({
@@ -458,6 +480,9 @@ export class CartService {
    * customer**, and each id in `anonymousCartIds` must belong to an anonymous
    * customer. Anonymous carts go `CLOSED` on success.
    *
+   * If the target cart or any anonymous cart is on a site other than the
+   * customer token's site, Emporix answers `403`. The target keeps its site.
+   *
    * Requires a customer `AuthContext`.
    */
   async merge(
@@ -518,6 +543,11 @@ export class CartService {
    * so the cart is re-fetched with the same `auth` (via a direct GET, not
    * `get()`, so a service token is not rejected by the cart-auth guard) and
    * returned.
+   *
+   * A `siteCode` in the body is **ignored** — use {@link changeSite} to move a
+   * cart. When the cart's customer has an owning site, the update answers
+   * `400` if the cart sits on another site, or if a `cart.cart_manage` caller
+   * changes `customerId` to a customer of another site.
    */
   async update(cartId: string, input: CartUpdateInput, auth: AuthContext): Promise<Cart> {
     await this.ctx.http.request<void>({

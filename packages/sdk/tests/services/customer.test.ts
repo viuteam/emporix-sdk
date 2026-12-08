@@ -215,7 +215,34 @@ describe("CustomerService", () => {
     await svc().socialLogin({ code: "c1", redirectUri: "https://shop/cb" });
     const u = new URL(seen!.url);
     expect(u.searchParams.has("code_verifier")).toBe(false);
+    expect(u.searchParams.has("siteCode")).toBe(false);
     expect(seen!.sessionHeader).toBeNull();
+  });
+
+  it("socialLogin() forwards siteCode as a query param for site-scoped accounts", async () => {
+    let url = "";
+    server.use(
+      http.post("https://api.emporix.io/customer/acme/socialLogin", ({ request }) => {
+        url = request.url;
+        return HttpResponse.json({ access_token: "c", saas_token: "s", refresh_token: "r" });
+      }),
+    );
+    await svc().socialLogin({ code: "c1", redirectUri: "https://shop/cb", siteCode: "dealer_a" });
+    expect(new URL(url).searchParams.get("siteCode")).toBe("dealer_a");
+  });
+
+  it("login() sends siteCode in the body for site-scoped accounts, and leaves it out otherwise", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post("https://api.emporix.io/customer/acme/login", async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ access_token: "c", saas_token: "s", refresh_token: "r" });
+      }),
+    );
+    await svc().login({ email: "a@b.co", password: "p", siteCode: "dealer_a" });
+    await svc().login({ email: "a@b.co", password: "p" });
+    expect(bodies[0]).toEqual({ email: "a@b.co", password: "p", siteCode: "dealer_a" });
+    expect(bodies[1]).not.toHaveProperty("siteCode");
   });
 
   it("exchangeToken() posts subjectAccessToken + config with an anonymous token, maps snake_case, integer expires_in", async () => {
@@ -259,6 +286,21 @@ describe("CustomerService", () => {
     );
     await svc().exchangeToken({ subjectToken: "jwt" });
     expect(new URL(url).searchParams.has("config")).toBe(false);
+    expect(new URL(url).searchParams.has("siteCode")).toBe(false);
+  });
+
+  it("exchangeToken() forwards siteCode as a query param for site-scoped accounts", async () => {
+    let url = "";
+    server.use(
+      http.post("https://api.emporix.io/customer/acme/exchangeauthtoken", ({ request }) => {
+        url = request.url;
+        return HttpResponse.json({ access_token: "c", saas_token: "s", refresh_token: "r" });
+      }),
+    );
+    await svc().exchangeToken({ subjectToken: "jwt", config: "multi", siteCode: "dealer_a" });
+    const u = new URL(url);
+    expect(u.searchParams.get("siteCode")).toBe("dealer_a");
+    expect(u.searchParams.get("config")).toBe("multi");
   });
 
   it("login() rejects a 200 with no access token instead of fabricating an empty session", async () => {
