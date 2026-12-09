@@ -15,26 +15,36 @@ import type {
   SavedQuery,
   SavedQueryId,
   SavedQueryRequest,
+  SavedSearchCall,
   SearchHit as GenSearchHit,
   SearchIndex as GenSearchIndex,
-  SearchPost,
+  SearchRequest,
 } from "../generated/search-service";
 
 /** A matching document. Stored fields come back as stored, plus `id` and `_score`. */
 export type SearchHit = GenSearchHit;
+/** One query node: an `and` group, an `or` group, or one query. */
+export type SearchQueryNode = QueryNode;
+/**
+ * `queries` as the Search Service accepts it: one {@link SearchQueryNode}, or an
+ * array of nodes as shorthand for an `or` group. The spec types only the single
+ * node since the 2026-12-09 sync, but its prose still documents the array
+ * shorthand, so the SDK keeps accepting it rather than breaking callers.
+ */
+type WithQueryShorthand<T extends { queries?: QueryNode }> = Omit<T, "queries"> & {
+  queries?: SearchQueryNode | SearchQueryNode[];
+};
 /**
  * Body of {@link SearchService.search}: a direct search (`index` plus `queries`,
  * `filters` or both) or a saved-search call (`searchQueryId` plus `query`).
  */
-export type SearchInput = SearchPost;
-/** One query node: an `and` group, an `or` group, or one query. */
-export type SearchQueryNode = QueryNode;
+export type SearchInput = WithQueryShorthand<SearchRequest> | SavedSearchCall;
 /** One filter node: an `and` group, an `or` group, or one comparison. */
 export type SearchFilterNode = FilterNode;
 /** A stored saved search. The request field `index` comes back as `indexId`. */
 export type SavedSearch = SavedQuery;
-/** Body of {@link SearchService.upsertSavedSearch}. */
-export type SavedSearchInput = SavedQueryRequest;
+/** Body of {@link SearchService.upsertSavedSearch}. An array in `queries` is stored as one `or` group. */
+export type SavedSearchInput = WithQueryShorthand<SavedQueryRequest>;
 /** `201` response of {@link SearchService.upsertSavedSearch}. */
 export type SavedSearchCreated = SavedQueryId;
 /** A search index on one type: a custom schema type, `customer` or `legal-entity`. */
@@ -148,12 +158,13 @@ export class SearchService {
    * `itemFields` list must match the same list item. A saved-search call
    * (`{ searchQueryId, query }`) answers `404` when no saved search has that id
    * for `type`, and `502` means the Schema Service could not confirm that a
-   * custom `type` is a custom entity.
+   * custom `type` is a custom entity. `boost` is allowed on a single query,
+   * not on an `and` or `or` group.
    *
    * @example
    * const hits = await client.search.search("VEHICLE", {
    *   index: "vehicles",
-   *   queries: [{ type: "TEXT", query: "diesel", field: "name.en" }],
+   *   queries: { type: "TEXT", query: "diesel", field: "name.en" },
    *   filters: { field: "status", operator: "EQ", value: "ACTIVE" },
    * });
    */

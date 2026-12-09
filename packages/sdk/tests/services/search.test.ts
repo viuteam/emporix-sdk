@@ -65,6 +65,27 @@ describe("SearchService", () => {
     expect(page).toMatchObject({ items: [{ id: "d1" }], totalCount: 61, hasNextPage: true });
   });
 
+  it("search sends a single query node unchanged, next to the array shorthand above", async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${BASE}/search/vehicle`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json([]);
+      }),
+    );
+    const input = {
+      index: "vehicles",
+      queries: {
+        or: [
+          { type: "TEXT" as const, query: "diesel", field: "name.en", boost: 5 },
+          { type: "TEXT" as const, query: "diesel", field: "brand" },
+        ],
+      },
+    };
+    await sdk().search.search("vehicle", input);
+    expect(body).toEqual(input);
+  });
+
   it("search omits sort, fields and the count header when unset", async () => {
     let seen: { url: URL; count: string | null } | undefined;
     server.use(
@@ -122,6 +143,25 @@ describe("SearchService", () => {
     await expect(
       sdk().search.upsertSavedSearch("vehicle", "red-cars", { ...input, metadata: { version: 1 } }),
     ).resolves.toBeUndefined();
+  });
+
+  it("upsertSavedSearch still accepts an array of query nodes as the or-group shorthand", async () => {
+    let body: unknown;
+    server.use(
+      http.put(`${BASE}/search/vehicle/queries/red-or-blue`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: "red-or-blue" }, { status: 201 });
+      }),
+    );
+    const input = {
+      index: "vehicles",
+      queries: [
+        { type: "TEXT" as const, query: "red", field: "name.en" },
+        { type: "TEXT" as const, query: "blue", field: "name.en" },
+      ],
+    };
+    await sdk().search.upsertSavedSearch("vehicle", "red-or-blue", input);
+    expect(body).toEqual(input);
   });
 
   it("upsertIndex resolves to the job id on 202 and to undefined on 204; deleteIndex to the job id", async () => {

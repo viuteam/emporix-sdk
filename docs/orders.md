@@ -5,19 +5,20 @@
 ## Concepts
 
 - **Order** — a paid or pending shopping outcome with an `OrderStatus`: `CREATED`, `IN_CHECKOUT`, `CONFIRMED`, `SHIPPED`, `COMPLETED`, `DECLINED`.
-- **Customer endpoints** (`/order-v2/{tenant}/orders/…`) — the storefront-user view. Customers can list/read their own orders, transition (e.g. `DECLINED` = cancel from `CREATED`).
+- **Customer endpoints** (`/order-v2/{tenant}/orders/…`) — the storefront-user view. Customers can list/read their own orders, transition (e.g. `DECLINED` = cancel from `CREATED` or `CONFIRMED`).
 - **Sales-order endpoints** (`/order-v2/{tenant}/salesorders/…`) — the merchant/service-account view. Backends patch status, mixins, and custom attributes after fulfilment.
 
 ## Status lifecycle
 
-```
-CREATED ─┬─ CONFIRMED ─ SHIPPED ─ COMPLETED
-         └─ DECLINED
-IN_CHECKOUT ─┬─ CREATED
-             └─ DECLINED
-```
+| Current status | Possible transitions |
+| --- | --- |
+| `IN_CHECKOUT` | `CREATED`, `DECLINED` |
+| `CREATED` | `CONFIRMED`, `DECLINED` |
+| `CONFIRMED` | `SHIPPED`, `COMPLETED`, `DECLINED` |
+| `SHIPPED` | `COMPLETED` |
+| `COMPLETED`, `DECLINED` | none (terminal) |
 
-`COMPLETED` and `DECLINED` are terminal. The SDK does **not** validate transitions clientside — the server rejects illegal moves with `EmporixValidationError` (HTTP 400/422). To know beforehand, ask the server: `orders.listTransitions(orderId, auth)` returns the transitions the customer may trigger on that order — offer «Cancel» only when `DECLINED` is among them. From React, `useOrderTransitions(orderId)`; from Angular, `injectOrderTransitions(orderId)`. Both refresh after a cancel or transition.
+Since 2026-12-09 a `CONFIRMED` order offers `SHIPPED` whether or not it has shipment data, and a customer can decline it (before, only a `CREATED` one). The SDK does **not** validate transitions clientside. On `salesOrders.transition`, a status that is not an available transition answers `403`, and sending the current status changes nothing and answers `204`. To know beforehand, ask the server: `orders.listTransitions(orderId, auth)` returns the transitions the customer may trigger on that order — offer «Cancel» only when `DECLINED` is among them. From React, `useOrderTransitions(orderId)`; from Angular, `injectOrderTransitions(orderId)`. Both refresh after a cancel or transition.
 
 ## SDK
 

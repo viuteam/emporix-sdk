@@ -5,6 +5,66 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-09 — order-v2 transitions, search `queries`, schema restructuring in 13 specs
+
+Vendored by the daily sync in viuteam/emporix-sdk#499 (ai-service, configuration,
+customer-segment, import-service, label-service, order-v2, product, quote,
+schema, search-service, sequential-id, shipping, webhook).
+**0 new endpoints, 0 removed, 0 newly deprecated**, measured by mapping
+operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`). The only
+uncovered operations are the documented exclusions.
+
+Most of the diff is upstream restructuring: inline schemas extracted into named
+types (`CategoryTreeNode`, `BundledProduct`, `SalePrice`, `ProductMediaFile`,
+`QuoteHistoryEntry`, `PlaceholderDefinition`, `StreamOrder`,
+`FileUploadLimits`, `BulkResponseEntry`, …) and `oneOf` unions flattened into
+one base type plus per-discriminator variants (ai-service `LlmConfigRequest` /
+`LlmConfigResponse`, `RagEmporixEmbeddingConfigRequest` / `…Response`,
+`AgentTrigger`, `ChatArtifact`; webhook `WebhookConfigCreation` /
+`WebhookConfigUpdate`). No wire format changed.
+
+### Facade changes
+
+- **search-service**: the spec now types `queries` (direct search and saved
+  search) as a single `QueryNode`; the `Array<QueryNode>` alternative is gone
+  from the schema although the prose still says the API accepts an array as
+  shorthand for an `or` group. Taken as-is, this broke every caller passing an
+  array, including the SDK's own test. `SearchInput` and `SavedSearchInput` now
+  override `queries` to `SearchQueryNode | SearchQueryNode[]`, so existing calls
+  still compile. Docs and examples switched to the single-node form.
+
+### Fields
+
+Nothing to build. The facade types alias the generated ones, so these arrived
+with the sync:
+
+| Where | Field | Note |
+|---|---|---|
+| customer-segment: category tree | `parentId` | present on subcategories; `subcategories` is now typed recursively instead of `unknown` objects |
+| configuration: `BaseConfiguration.value` | type | now `unknown` (was a union). The facade's `Configuration<T>` already overrides `value`, so nothing changes for callers |
+| webhook: `WebhookConfigDraft` (`WebhookConfigCreation`) | `provider` | now required (was optional); the variant types narrow `configuration` by `provider` |
+| ai-service: agent `llmConfig` (request) | `token` | no longer required by the type; the prose still requires it for `openai`, `google`, `anthropic` |
+| ai-service: `ExpandableTokenResponse`, `ExpandableOAuthResponse` | type | no longer a union with the bare `{ id }` reference |
+| ai-service: chat stream tool result | `output` | now `unknown` (was object or array) |
+
+### Behaviour
+
+- **order-v2**
+  ([changelog](https://developer.emporix.io/changelog), 2026-12-09): a
+  `CONFIRMED` order offers `SHIPPED`, `COMPLETED` and `DECLINED` whether or not
+  it has shipment data. Customers can decline from `CREATED` **or** `CONFIRMED`
+  (before: only `CREATED`). On the employee transition endpoint
+  (`salesOrders.transition`), sending the current status answers `204` without
+  a change, and a status that is not an available transition answers `403`.
+  Transition table in [orders.md](./orders.md#status-lifecycle).
+- **search-service**: `boost` is allowed only on a single query, not on an
+  `and` or `or` group, and no longer has a schema default (the service still
+  uses 1 when it is omitted).
+- **product**: at most one entry of `salePricesData` can be enabled (was «should»).
+- **shipping**: in the `207` bulk response of delivery-time creation, each
+  item's `code` can differ from the status of the whole response.
+
 ## 2026-12-08 — site-scoped customer accounts (`customerAccountScope: SITE`)
 
 Vendored by the daily sync in viuteam/emporix-sdk#496 (cart, checkout, customer,
