@@ -85,6 +85,7 @@ export type {
   CustomerSession,
   Address,
   CustomerSignupInput,
+  LoginInput,
   CustomerUpdateInput,
   PasswordChangeInput,
   PasswordResetRequestInput,

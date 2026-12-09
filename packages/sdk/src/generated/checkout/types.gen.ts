@@ -371,7 +371,9 @@ export type PostCheckoutTriggerCheckoutErrors = {
         };
     };
     /**
-     * Authorization token's scopes do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart or quote is on a site other than the site of the customer's access token.
      */
     403: {
         /**

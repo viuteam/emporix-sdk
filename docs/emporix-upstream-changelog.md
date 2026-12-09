@@ -5,6 +5,80 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-08 — site-scoped customer accounts (`customerAccountScope: SITE`)
+
+Vendored by the daily sync in viuteam/emporix-sdk#496 (cart, checkout, customer,
+customer-segment, customer-service, order-v2, quote, session-context), from
+upstream emporix/api-references
+[#696](https://github.com/emporix/api-references/pull/696), merged 2026-12-08.
+**0 new endpoints, 0 removed, 0 newly deprecated**, measured by mapping
+operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`). The only
+uncovered operations are the documented exclusions.
+
+The tenant configuration key `customerAccountScope` (`TENANT` by default,
+or `SITE`) decides whether one email address has one account per tenant or one
+per site. In `SITE` scope every new customer gets an immutable owning site,
+`siteCode`, and the customer token carries it. Guide: [auth.md](./auth.md#site-scoped-customer-accounts-customeraccountscope-site).
+
+### Facade changes
+
+New parameters on covered paths. Without them, a `SITE` tenant could not be
+used from the SDK at all:
+
+- **customer**: `customers.login` takes `LoginInput` (alias of the generated
+  `PasswordAuthentication`) instead of a hand-written `{ email, password }`, so
+  `siteCode` reaches the body. Existing callers still compile.
+- **customer**: `customers.socialLogin` and `customers.exchangeToken` forward a
+  new optional `siteCode` query parameter.
+- **cart**: `carts.getCurrent` no longer requires `siteCode` (the spec made the
+  query parameter optional). When it is omitted, Emporix uses the customer's
+  owning site, otherwise the tenant's default site. The `opts` argument itself
+  is now optional.
+
+### Fields
+
+Nothing to build. The facade types alias the generated ones, so these arrived
+with the sync:
+
+| Where | Field | Note |
+|---|---|---|
+| customer: `CustomerSignupInput` | top-level `siteCode` | required in `SITE` scope, `400` in `TENANT` scope. `customerDetails.siteCode` is always `400` |
+| customer: `PasswordResetRequestInput` | `site` | required in `SITE` scope; selects the account. Also picks `customer.passwordreset.redirecturl.{site}` |
+| customer: `ResendActivationInput` | `siteCode` | required in `SITE` scope |
+| customer: `Customer`, `CustomerUpdateInput` | `siteCode` | returned only for a customer with an owning site. Immutable: a different value or `null` answers `400` |
+| customer: `CustomerTokenValidation` | `siteCode` | the token's site; an empty string for a token without one |
+| customer-service: `customerAdmin` create / upsert / import | `siteCode` | same rules as signup. `q=siteCode:null` finds customers without an owning site |
+
+### Behaviour
+
+- **customer / customer-service**: `preferredSite` always equals the owning
+  site; a different value or `null` answers `400`. Signup, login, password
+  reset, activation resend and admin customer creation can answer `503` when
+  the scope configuration or site settings cannot be read.
+- **cart**: carts on a site other than the customer token's site answer `403`
+  (except for `cart.cart_manage`) on reads, item and address writes, and merge.
+  `create` sets an omitted `siteCode` to the owning site and rejects another
+  one with `400`. `update` ignores `siteCode` in the body. `changeSite` cannot
+  move a cart away from the customer's owning site (`400`).
+- **checkout**: a cart or quote on another site than the token answers `403`.
+  A guest checkout with the email of an existing customer is checked against
+  the scope (`TENANT`: customers without an owning site; `SITE`: customers of
+  the cart's site).
+- **order-v2**: the customer order list is limited to the token's site. Reads,
+  transitions and status changes for an order on another site, or on none,
+  answer `403`. Admin create and update reject a `siteCode` that differs from
+  the customer's owning site with `400`.
+- **quote**: a customer with an owning site can only be the customer of a
+  quote for that site (`400` otherwise, also through the `/customerId` PATCH).
+  `customerEmail` is resolved according to the scope.
+- **customer-segment**: changing a segment's `siteCode`, or assigning a
+  customer, answers `400` when an assigned customer has a different owning
+  site. Bulk variants report it per item in the `207`.
+- **session-context**: updating a session of a customer with an owning site
+  answers `400` for a different `siteCode`. A missing `siteCode` is filled with
+  the owning site.
+
 ## 2026-12-07 — price, customer-segment, shopping-list, approval, payment, restrictions
 
 Vendored by the daily sync in viuteam/emporix-sdk#493 (12 services), from

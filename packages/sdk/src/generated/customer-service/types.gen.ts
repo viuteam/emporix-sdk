@@ -16,6 +16,10 @@ export type AccountId = {
      * **Note**: This field is only applicable if the user has been registered through social login.
      */
     providerId?: string;
+    /**
+     * Owning site of the account. Set only for an account created when the tenant's `customerAccountScope` is `SITE`.
+     */
+    siteCode?: string;
 };
 
 /**
@@ -128,7 +132,7 @@ export type B2bGet = B2bCreate & {
  *
  * **Value at creation**: The service sets the restriction in the following order:
  * 1. The value sent in the request
- * 2. The customer's `preferredSite`, if `enableSyncBetweenRestrictionsAndSiteCodes` is set to `true`
+ * 2. The customer's `preferredSite`, if `enableSyncBetweenRestrictionsAndSiteCodes` is set to `true`. In `SITE` scope, the `preferredSite` equals the owning site, `siteCode`
  * 3. No restriction
  *
  * Customer sign-up ignores a restriction sent in the request. Customers created through social login or token exchange get no restriction. The restriction does not change when the `preferredSite` changes later.
@@ -161,8 +165,20 @@ export type CustomerCreateDto = {
     preferredCurrency?: string;
     /**
      * Customer preferred site.
+     *
+     * For a customer with an owning site, `preferredSite` always equals `siteCode`. On create, an omitted value is set to the owning site. A different value, or `null` in an update, returns `400` with the message `Field 'preferredSite' must be equal to the customer's siteCode '{siteCode}'.`
      */
     preferredSite?: string;
+    /**
+     * Owning site of the customer. The field is set only when the customer is created, and it depends on the tenant's `customerAccountScope`:
+     * * `SITE` – the field is required and must be an existing site.
+     * * `TENANT` – do not send the field. A request with `siteCode` returns `400`.
+     *
+     * The owning site cannot be changed. An update that sends a different value, or `null` while a site is stored, returns `400`. Sending the stored value is accepted.
+     *
+     * The field is returned only for a customer with an owning site.
+     */
+    siteCode?: string;
     /**
      * User type. Supported values are: `CUSTOMER` and `CONTACT`. If the field is empty then the user is considered as a customer.
      */
@@ -551,7 +567,7 @@ export type PageSize = number;
 export type Sort = string;
 
 /**
- * A standard query parameter used to search for specific values.
+ * A standard query parameter used to search for specific values. To find customers by owning site, use `siteCode:{siteCode}`. To find customers without an owning site, use `siteCode:null`.
  *
  */
 export type QueryQ = string;
@@ -617,7 +633,7 @@ export type GetCustomerTenantListCustomersData = {
     };
     query?: {
         /**
-         * A standard query parameter used to search for specific values.
+         * A standard query parameter used to search for specific values. To find customers by owning site, use `siteCode:{siteCode}`. To find customers without an owning site, use `siteCode:null`.
          *
          */
         q?: string;
@@ -740,6 +756,10 @@ export type PostCustomerTenantCreateCustomerErrors = {
      */
     403: ErrorMessage;
     409: ErrorMessage;
+    /**
+     * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
+     */
+    503: ErrorMessage;
 };
 
 export type PostCustomerTenantCreateCustomerError = PostCustomerTenantCreateCustomerErrors[keyof PostCustomerTenantCreateCustomerErrors];
@@ -1076,6 +1096,10 @@ export type PutCustomerTenantUpdateCustomerErrors = {
      */
     403: ErrorMessage;
     409: ErrorMessage;
+    /**
+     * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
+     */
+    503: ErrorMessage;
 };
 
 export type PutCustomerTenantUpdateCustomerError = PutCustomerTenantUpdateCustomerErrors[keyof PutCustomerTenantUpdateCustomerErrors];

@@ -109,6 +109,21 @@ describe("CartService", () => {
     expect(seenQuery?.has("create")).toBe(false);
   });
 
+  it("getCurrent() omits siteCode when unset, so Emporix picks the owning or default site", async () => {
+    let seenQuery: URLSearchParams | undefined;
+    server.use(
+      http.get("https://api.emporix.io/cart/acme/carts", ({ request }) => {
+        seenQuery = new URL(request.url).searchParams;
+        return HttpResponse.json({ id: "current-cart", items: [] });
+      }),
+    );
+    await svc().getCurrent({ kind: "customer", token: "CUST" }, { type: "shopping" });
+    expect(seenQuery?.has("siteCode")).toBe(false);
+    expect(seenQuery?.get("type")).toBe("shopping");
+    await svc().getCurrent({ kind: "customer", token: "CUST" });
+    expect(seenQuery?.has("siteCode")).toBe(false);
+  });
+
   it("getCurrent({ create: true }) sends create=true", async () => {
     let seenQuery: URLSearchParams | undefined;
     server.use(

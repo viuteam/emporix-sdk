@@ -16,6 +16,10 @@ export type AccountId = {
      * **Note**: This field is only applicable if the user has been registered through social login.
      */
     providerId?: string;
+    /**
+     * Owning site of the account. Set only for an account created when the tenant's `customerAccountScope` is `SITE`.
+     */
+    siteCode?: string;
 };
 
 /**
@@ -168,9 +172,15 @@ export type Customer = {
      */
     preferredCurrency?: string;
     /**
-     * Customer preferred site.
+     * Customer preferred site. For a customer with an owning site, it always equals `siteCode`.
      */
     preferredSite?: string;
+    /**
+     * Owning site of the customer, set when the customer is created in a tenant whose `customerAccountScope` is `SITE`. It cannot be changed.
+     *
+     * The field is returned only for a customer with an owning site.
+     */
+    siteCode?: string;
     /**
      * List of accounts associated with the customer profile.
      */
@@ -218,6 +228,8 @@ export type CustomerCommonDto = {
     preferredCurrency?: string;
     /**
      * Customer preferred site.
+     *
+     * For a customer with an owning site, `preferredSite` always equals `siteCode`. On signup, an omitted value is set to the owning site. A different value, or `null` in an update, returns `400` with the message `Field 'preferredSite' must be equal to the customer's siteCode '{siteCode}'.`
      */
     preferredSite?: string;
     b2b?: B2bCreate;
@@ -276,6 +288,12 @@ export type CustomerSignup = {
     customerDetails?: CustomerUpdateDto;
     customerAddress?: Address;
     signup?: PasswordAuthentication;
+    /**
+     * Owning site of the new customer. The field depends on the tenant's `customerAccountScope`:
+     * * `SITE` – the field is required and must be an existing site.
+     * * `TENANT` – do not send the field. A request with `siteCode` returns `400`.
+     */
+    siteCode?: string;
 };
 
 export type CustomerToken = RefreshCustomerToken & {
@@ -370,6 +388,10 @@ export type CustomerPatchDto = CustomerUpdateDto & {
      * Contact email address. Cannot be unset once a value is present.
      */
     contactEmail?: string;
+    /**
+     * Owning site of the customer. It cannot be changed. You can send the stored value, but a different value, or `null` while a site is stored, returns `400`.
+     */
+    siteCode?: string;
 };
 
 /**
@@ -445,6 +467,12 @@ export type PasswordAuthentication = {
      * Customer account password.
      */
     password: string;
+    /**
+     * Owning site of the account to log in to. Required when the tenant's `customerAccountScope` is `SITE`. Do not send it when the scope is `TENANT`.
+     *
+     * In the `signup` object of a signup request, this field is ignored.
+     */
+    siteCode?: string;
 };
 
 export type PasswordChangeDto = {
@@ -464,7 +492,9 @@ export type PasswordResetRequestDto = {
      */
     email: string;
     /**
-     * Site from which password reset request was sent
+     * Site from which the password reset request was sent. The reset link in the email uses the redirect URL configured for this site when it exists.
+     *
+     * When the tenant's `customerAccountScope` is `SITE`, the field is required and selects the account of the email address on that site.
      */
     site?: string;
 };
@@ -485,6 +515,10 @@ export type RefreshToken = {
      * Customer email address.
      */
     email: string;
+    /**
+     * Owning site of the customer. Required when the tenant's `customerAccountScope` is `SITE`. Do not send it when the scope is `TENANT`.
+     */
+    siteCode?: string;
 };
 
 /**
@@ -534,6 +568,10 @@ export type ValidateTokenResponse = {
      * Legal Entity ID.
      */
     legalEntityId?: string;
+    /**
+     * Site of the customer's access token. For a customer with an owning site, it is the owning site. For a token without a site, it is an empty string.
+     */
+    siteCode?: string;
 };
 
 /**
@@ -686,6 +724,10 @@ export type PostCustomerCreateCustomerAccountErrors = {
      */
     403: ErrorMessage;
     409: ErrorMessage;
+    /**
+     * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
+     */
+    503: ErrorMessage;
 };
 
 export type PostCustomerCreateCustomerAccountError = PostCustomerCreateCustomerAccountErrors[keyof PostCustomerCreateCustomerAccountErrors];
@@ -730,6 +772,10 @@ export type PostCustomerAuthenticateCustomerErrors = {
             };
         };
     };
+    /**
+     * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
+     */
+    503: ErrorMessage;
 };
 
 export type PostCustomerAuthenticateCustomerError = PostCustomerAuthenticateCustomerErrors[keyof PostCustomerAuthenticateCustomerErrors];
@@ -916,6 +962,11 @@ export type PostCustomerExchangeAuthtokenData = {
          *
          */
         config?: string;
+        /**
+         * Site of the customer account when the tenant's `customerAccountScope` is `SITE`. Required when the selected `tokenExchange` configuration entry has no `site_code`, for example an entry that serves several sites. When sent, it takes precedence over the entry's `site_code`.
+         *
+         */
+        siteCode?: string;
     };
     url: '/customer/{tenant}/exchangeauthtoken';
 };
@@ -984,6 +1035,10 @@ export type PostCustomerLoginCustomerByAuth0Data = {
          * Required only if using PKCE (Proof Key for Code Exchange) flow.
          */
         code_verifier?: string;
+        /**
+         * Site of the customer account when the tenant's `customerAccountScope` is `SITE`. Required when the selected `socialLogin` configuration entry has no `site_code`, for example an entry that serves several sites. When sent, it takes precedence over the entry's `site_code`.
+         */
+        siteCode?: string;
     };
     url: '/customer/{tenant}/socialLogin';
 };
@@ -1651,6 +1706,14 @@ export type PostCustomerRequestResetPasswordErrors = {
      *
      */
     403: ErrorMessage;
+    /**
+     * No customer account exists for the email address. In `SITE` scope, no account exists for the email address on the site named in `site`.
+     */
+    404: ErrorMessage;
+    /**
+     * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
+     */
+    503: ErrorMessage;
 };
 
 export type PostCustomerRequestResetPasswordError = PostCustomerRequestResetPasswordErrors[keyof PostCustomerRequestResetPasswordErrors];
@@ -1842,6 +1905,10 @@ export type PostCustomerRefreshTokenErrors = {
             };
         };
     };
+    /**
+     * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
+     */
+    503: ErrorMessage;
 };
 
 export type PostCustomerRefreshTokenError = PostCustomerRefreshTokenErrors[keyof PostCustomerRefreshTokenErrors];

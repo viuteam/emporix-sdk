@@ -977,7 +977,7 @@ export type PatchCustomerSegmentUpdateSegmentData = {
 
 export type PatchCustomerSegmentUpdateSegmentErrors = {
     /**
-     * Bad request due to validation, incorrect parameters, etc.
+     * Bad request due to validation, incorrect parameters, or a site change that conflicts with an assigned customer.
      */
     400: Error;
     /**
@@ -1039,7 +1039,7 @@ export type PutCustomerSegmentUpdateSegmentData = {
 
 export type PutCustomerSegmentUpdateSegmentErrors = {
     /**
-     * Bad request due to validation, incorrect parameters, etc.
+     * Bad request due to validation, incorrect parameters, or a site change that conflicts with an assigned customer.
      */
     400: Error;
     /**
@@ -1582,7 +1582,7 @@ export type PutCustomerSegmentUpdateCustomerByCustomerIdData = {
 
 export type PutCustomerSegmentUpdateCustomerByCustomerIdErrors = {
     /**
-     * Bad request due to validation, incorrect parameters, etc.
+     * Bad request due to validation, incorrect parameters, or a customer that belongs to another site than the segment.
      */
     400: Error;
     /**
@@ -1771,7 +1771,7 @@ export type PutCustomerSegmentUpdateCustomerData = {
 
 export type PutCustomerSegmentUpdateCustomerErrors = {
     /**
-     * Bad request due to validation, incorrect parameters, etc.
+     * Bad request due to validation, incorrect parameters, or a customer that belongs to another site than the segment.
      */
     400: Error;
     /**

@@ -593,6 +593,8 @@ export type CreateCart = {
      * Site unique identifier. A site is a specific shop.
      *
      * If the tenant owns only one shop, the value should be set to `main`.
+     *
+     * If the customer has an owning site, `siteCode` must be that site or be omitted. An omitted `siteCode` is set to the customer's owning site or, if there is none, to the tenant's default site.
      */
     siteCode?: string;
     /**
@@ -2417,7 +2419,7 @@ export type GetCartRetrieveCartByCriteriaData = {
          */
         tenant: string;
     };
-    query: {
+    query?: {
         /**
          * Customer unique session identifier.
          *
@@ -2437,8 +2439,10 @@ export type GetCartRetrieveCartByCriteriaData = {
          *
          * If the tenant owns only one shop, the value should be set to `main`.
          *
+         * **Note**: If you omit `siteCode`, the customer's owning site is used. If there is no customer, or the customer has no owning site, the tenant's default site is used.
+         *
          */
-        siteCode: string;
+        siteCode?: string;
         /**
          * ID of the legal entity to which customer is assigned. Should not be provided for B2C business model.
          *
@@ -2481,7 +2485,9 @@ export type GetCartRetrieveCartByCriteriaErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -2659,7 +2665,9 @@ export type DeleteCartRemoveCartErrors = {
      */
     400: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -2722,7 +2730,9 @@ export type GetCartRetrieveCartByCartIdErrors = {
      */
     400: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -2771,7 +2781,9 @@ export type PutCartUpdateCartErrors = {
      */
     400: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -2964,7 +2976,9 @@ export type PostCartChangeCartSiteErrors = {
      */
     400: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3013,7 +3027,9 @@ export type PostCartChangeCartCurrencyErrors = {
      */
     400: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3060,7 +3076,9 @@ export type PostCartMergeCartsErrors = {
      */
     400: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3203,7 +3221,9 @@ export type DeleteCartRemoveItemsFromCartErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3252,7 +3272,9 @@ export type GetCartListCartItemsErrors = {
      */
     400: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3315,7 +3337,9 @@ export type PostCartAddItemToCartErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3378,7 +3402,9 @@ export type DeleteCartRemoveItemFromCartErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3438,7 +3464,9 @@ export type GetCartRetrieveItemDetailsErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3506,7 +3534,9 @@ export type PutCartUpdateItemDetailsErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3570,7 +3600,9 @@ export type DeleteCartRemoveAllDiscountsErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3615,7 +3647,9 @@ export type GetCartListAllDiscountsData = {
 
 export type GetCartListAllDiscountsErrors = {
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3670,7 +3704,9 @@ export type PostCartApplyDiscountErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
@@ -3740,7 +3776,9 @@ export type DeleteCartRemoveDiscountErrors = {
      */
     401: ErrorMessage;
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * The request is forbidden for one of the following reasons:
+     * * The authorization token's scopes do not match the scopes required by the endpoint.
+     * * The cart is on a site other than the site of the customer's access token. For the merge endpoint, this applies to the cart in the path and to every cart in the request body. This check does not apply to callers with the `cart.cart_manage` scope.
      */
     403: ErrorMessage;
     /**
