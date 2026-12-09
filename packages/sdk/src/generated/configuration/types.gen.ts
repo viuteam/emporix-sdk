@@ -14,13 +14,9 @@ export type BaseConfiguration = {
      */
     key: string;
     /**
-     * Configuration value. It can be any valid JSON object.
+     * Configuration value. It can be a JSON object, a string, a boolean, or an array of objects.
      */
-    value: {
-        [key: string]: unknown;
-    } | string | Array<{
-        [key: string]: unknown;
-    }> | boolean;
+    value: unknown;
     /**
      * Configuration version.
      */

@@ -95,7 +95,7 @@ export type ExpandedTokenResponse = IdResponse & {
 /**
  * The full response representing token. If the `expand=token` is **not** used, then only `id` field is returned, otherwise all fields are returned.
  */
-export type ExpandableTokenResponse = IdResponse | ExpandedTokenResponse;
+export type ExpandableTokenResponse = ExpandedTokenResponse;
 
 /**
  * Type of the native tool. Possible values:
@@ -190,61 +190,104 @@ export type RagCustomNativeToolConfigResponse = RagCustomNativeToolConfig & {
 
 export type RagLlmProvider = 'emporix_openai' | 'openai' | 'self_hosted_ollama';
 
-export type EmporixOpenAiRagEmporixEmbeddingNativeToolConfig = {
+/**
+ * Embedding model used for indexed entities and the user's query. The value of `provider` determines which other properties apply: `emporix_openai` needs none; `openai` requires `model`, `dimensions` and `token`; `self_hosted_ollama` requires `model`, `dimensions`, `url` and `token`.
+ */
+export type RagEmporixEmbeddingConfigRequest = {
     /**
-     * For this type, it should be set to 'emporix_openai'.
-     */
-    provider: RagLlmProvider;
-};
-
-export type OpenAiRagEmporixEmbeddingNativeToolConfig = {
-    /**
-     * For this type, it should be set to 'emporix_openai'.
+     * Provider of the embedding model.
      */
     provider: RagLlmProvider;
     /**
-     * OpenAI LLM model to be used for generating embeddings for indexed products and user's input query.
+     * Embedding model to use. An OpenAI model for `openai`, an Ollama model for `self_hosted_ollama`. Required for those providers.
      */
-    model: string;
+    model?: string;
     /**
-     * Number of dimensions of embedding.
+     * Number of dimensions of embedding. Required when `provider` is `openai` or `self_hosted_ollama`.
      */
-    dimensions: number;
+    dimensions?: number;
+    /**
+     * Base URL where Ollama is hosted. Required when `provider` is `self_hosted_ollama`.
+     */
+    url?: string;
+    /**
+     * Token that holds the API key. Required when `provider` is `openai` or `self_hosted_ollama`.
+     */
+    token?: IdWrapperRequest;
 };
 
-export type OpenAiRagEmporixEmbeddingNativeToolConfigRequest = OpenAiRagEmporixEmbeddingNativeToolConfig & {
-    token: IdWrapperRequest;
+/**
+ * Embedding configuration when `provider` is `emporix_openai`. Emporix-provided OpenAI embeddings. No other property is needed.
+ */
+export type EmporixOpenAiRagEmporixEmbeddingNativeToolConfigRequest = Omit<RagEmporixEmbeddingConfigRequest, 'provider'> & {
+    provider: 'emporix_openai';
+    [key: string]: unknown;
 };
 
-export type OpenAiRagEmporixEmbeddingNativeToolConfigResponse = OpenAiRagEmporixEmbeddingNativeToolConfig & {
+/**
+ * Embedding configuration when `provider` is `openai`. OpenAI embeddings with your own API key in `token`.
+ */
+export type OpenAiRagEmporixEmbeddingNativeToolConfigRequest = Omit<RagEmporixEmbeddingConfigRequest, 'provider'> & {
+    provider: 'openai';
+    [key: string]: unknown;
+};
+
+/**
+ * Embedding configuration when `provider` is `self_hosted_ollama`. Embeddings from your own Ollama instance at `url`.
+ */
+export type SelfHostedOllamaRagEmporixEmbeddingNativeToolConfigRequest = Omit<RagEmporixEmbeddingConfigRequest, 'provider'> & {
+    provider: 'self_hosted_ollama';
+    [key: string]: unknown;
+};
+
+/**
+ * Embedding model used for indexed entities and the user's query. The value of `provider` determines which other properties apply: `emporix_openai` returns none; `openai` returns `model` and `dimensions`; `self_hosted_ollama` returns `model`, `dimensions` and `url`. Both can also return `token`.
+ */
+export type RagEmporixEmbeddingConfigResponse = {
+    /**
+     * Provider of the embedding model.
+     */
+    provider: RagLlmProvider;
+    /**
+     * Embedding model to use. An OpenAI model for `openai`, an Ollama model for `self_hosted_ollama`. Required for those providers.
+     */
+    model?: string;
+    /**
+     * Number of dimensions of embedding. Required when `provider` is `openai` or `self_hosted_ollama`.
+     */
+    dimensions?: number;
+    /**
+     * Base URL where Ollama is hosted. Required when `provider` is `self_hosted_ollama`.
+     */
+    url?: string;
+    /**
+     * Token that holds the API key. Present when `provider` is `openai` or `self_hosted_ollama`.
+     */
     token?: ExpandableTokenResponse;
 };
 
-export type SelfHostedOllamaRagEmporixEmbeddingNativeToolConfig = {
-    /**
-     * For this type, it should be set to 'self_hosted_ollama'.
-     */
-    provider: RagLlmProvider;
-    /**
-     * Ollama LLM model to be used for generating embeddings for indexed products and user's input query.
-     */
-    model: string;
-    /**
-     * Number of dimensions of embedding.
-     */
-    dimensions: number;
-    /**
-     * Base URL where Ollama is hosted.
-     */
-    url: string;
+/**
+ * Embedding configuration when `provider` is `emporix_openai`. Emporix-provided OpenAI embeddings. No other property is needed.
+ */
+export type EmporixOpenAiRagEmporixEmbeddingNativeToolConfigResponse = Omit<RagEmporixEmbeddingConfigResponse, 'provider'> & {
+    provider: 'emporix_openai';
+    [key: string]: unknown;
 };
 
-export type SelfHostedOllamaRagEmporixEmbeddingNativeToolConfigRequest = SelfHostedOllamaRagEmporixEmbeddingNativeToolConfig & {
-    token: IdWrapperRequest;
+/**
+ * Embedding configuration when `provider` is `openai`. OpenAI embeddings with your own API key in `token`.
+ */
+export type OpenAiRagEmporixEmbeddingNativeToolConfigResponse = Omit<RagEmporixEmbeddingConfigResponse, 'provider'> & {
+    provider: 'openai';
+    [key: string]: unknown;
 };
 
-export type SelfHostedOllamaRagEmporixEmbeddingNativeToolConfigResponse = SelfHostedOllamaRagEmporixEmbeddingNativeToolConfig & {
-    token?: ExpandableTokenResponse;
+/**
+ * Embedding configuration when `provider` is `self_hosted_ollama`. Embeddings from your own Ollama instance at `url`.
+ */
+export type SelfHostedOllamaRagEmporixEmbeddingNativeToolConfigResponse = Omit<RagEmporixEmbeddingConfigResponse, 'provider'> & {
+    provider: 'self_hosted_ollama';
+    [key: string]: unknown;
 };
 
 export type RagEmporixNativeToolConfig = {
@@ -290,11 +333,11 @@ export type RagEmporixNativeToolConfig = {
 };
 
 export type RagEmporixNativeToolConfigRequest = RagEmporixNativeToolConfig & {
-    embeddingConfig: EmporixOpenAiRagEmporixEmbeddingNativeToolConfig | OpenAiRagEmporixEmbeddingNativeToolConfigRequest | SelfHostedOllamaRagEmporixEmbeddingNativeToolConfigRequest;
+    embeddingConfig: RagEmporixEmbeddingConfigRequest;
 };
 
 export type RagEmporixNativeToolConfigResponse = RagEmporixNativeToolConfig & {
-    embeddingConfig?: EmporixOpenAiRagEmporixEmbeddingNativeToolConfig | OpenAiRagEmporixEmbeddingNativeToolConfigResponse | SelfHostedOllamaRagEmporixEmbeddingNativeToolConfigResponse;
+    embeddingConfig?: RagEmporixEmbeddingConfigResponse;
 };
 
 /**
@@ -844,7 +887,24 @@ export type AgentMcpServersRequest = Array<CustomAgentMcpServerRequest | Dynamic
  */
 export type AgentMcpServersResponse = Array<AgentMcpServerResponse>;
 
-export type BaseLlm = {
+/**
+ * Type of the LLM provider:
+ *
+ * * `emporix_openai` – OpenAI token provided by Emporix. The token usage is limited.
+ * * `openai`, `google`, `anthropic` – your own API key, sent in `token`.
+ * * `self_hosted_ollama`, `self_hosted_vllm` – your own LLM endpoint, set in `selfHostedParams`.
+ */
+export type LlmProvider = 'emporix_openai' | 'openai' | 'google' | 'anthropic' | 'self_hosted_ollama' | 'self_hosted_vllm';
+
+/**
+ * Optional. Indicates which cloud LLM provider API the self-hosted endpoint is compatible with (OPENAI, GOOGLE, or ANTHROPIC). Applies when `provider` is `self_hosted_ollama` or `self_hosted_vllm`. Used to select the correct request/response conventions for that backend. Ignored for other providers.
+ */
+export type LlmBaseProvider = 'ANTHROPIC' | 'GOOGLE' | 'OPENAI';
+
+/**
+ * LLM used by the agent. The value of `provider` determines which other properties apply: `openai`, `google` and `anthropic` require `token`; `self_hosted_ollama` and `self_hosted_vllm` require `selfHostedParams` and may set `baseProvider`.
+ */
+export type LlmConfigRequest = {
     /**
      * The exact name of the model.
      */
@@ -864,13 +924,147 @@ export type BaseLlm = {
     additionalParams?: {
         [key: string]: unknown;
     };
+    provider: LlmProvider;
+    /**
+     * Token that holds the API key. Required when `provider` is `openai`, `google`, or `anthropic`.
+     */
+    token?: IdWrapperRequest;
+    /**
+     * Connection to the self-hosted LLM. Required when `provider` is `self_hosted_ollama` or `self_hosted_vllm`.
+     */
+    selfHostedParams?: SelfHostedParamsRequest;
+    baseProvider?: LlmBaseProvider;
 };
 
-export type EmporixLlm = BaseLlm & {
-    /**
-     * Type of the LLM Provider. The `emporix_openai` allows using the OpenAI token provided by Emporix. The token usage is limited. When using this provider `apiKey` property can be omitted.
-     */
+/**
+ * LLM configuration when `provider` is `emporix_openai`. Emporix-provided OpenAI token. The token usage is limited. `token` is not used.
+ */
+export type EmporixOpenAiLlmRequest = Omit<LlmConfigRequest, 'provider'> & {
     provider: 'emporix_openai';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `openai`. OpenAI with your own API key in `token`.
+ */
+export type OpenAiLlmRequest = Omit<LlmConfigRequest, 'provider'> & {
+    provider: 'openai';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `google`. Google with your own API key in `token`.
+ */
+export type GoogleLlmRequest = Omit<LlmConfigRequest, 'provider'> & {
+    provider: 'google';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `anthropic`. Anthropic with your own API key in `token`.
+ */
+export type AnthropicLlmRequest = Omit<LlmConfigRequest, 'provider'> & {
+    provider: 'anthropic';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `self_hosted_ollama`. Your own Ollama endpoint, set in `selfHostedParams`.
+ */
+export type SelfHostedOllamaLlmRequest = Omit<LlmConfigRequest, 'provider'> & {
+    provider: 'self_hosted_ollama';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `self_hosted_vllm`. Your own vLLM endpoint, set in `selfHostedParams`.
+ */
+export type SelfHostedVllmLlmRequest = Omit<LlmConfigRequest, 'provider'> & {
+    provider: 'self_hosted_vllm';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM used by the agent. The value of `provider` determines which other properties apply: `token` is present for `openai`, `google` and `anthropic`; `selfHostedParams` and `baseProvider` for `self_hosted_ollama` and `self_hosted_vllm`.
+ */
+export type LlmConfigResponse = {
+    /**
+     * The exact name of the model.
+     */
+    model: string;
+    /**
+     * Value between 0.1 and 1.0 (inclusive), in steps of 0.1. The lower value the more creative (but less stable) the model is.
+     */
+    temperature?: 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1;
+    /**
+     * The limit of tokens which agent can burn during one request session.
+     */
+    maxTokens?: number;
+    /**
+     * Optional JSON object of extra model parameters. Use it to pass provider-specific options, for example reasoning settings.
+     *
+     */
+    additionalParams?: {
+        [key: string]: unknown;
+    };
+    provider: LlmProvider;
+    /**
+     * Token that holds the API key. Present when `provider` is `openai`, `google`, or `anthropic`.
+     */
+    token?: ExpandableTokenResponse;
+    /**
+     * Connection to the self-hosted LLM. Present when `provider` is `self_hosted_ollama` or `self_hosted_vllm`.
+     */
+    selfHostedParams?: SelfHostedParamsResponse;
+    baseProvider?: LlmBaseProvider;
+};
+
+/**
+ * LLM configuration when `provider` is `emporix_openai`. Emporix-provided OpenAI token. The token usage is limited. `token` is not used.
+ */
+export type EmporixOpenAiLlmResponse = Omit<LlmConfigResponse, 'provider'> & {
+    provider: 'emporix_openai';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `openai`. OpenAI with your own API key in `token`.
+ */
+export type OpenAiLlmResponse = Omit<LlmConfigResponse, 'provider'> & {
+    provider: 'openai';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `google`. Google with your own API key in `token`.
+ */
+export type GoogleLlmResponse = Omit<LlmConfigResponse, 'provider'> & {
+    provider: 'google';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `anthropic`. Anthropic with your own API key in `token`.
+ */
+export type AnthropicLlmResponse = Omit<LlmConfigResponse, 'provider'> & {
+    provider: 'anthropic';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `self_hosted_ollama`. Your own Ollama endpoint, set in `selfHostedParams`.
+ */
+export type SelfHostedOllamaLlmResponse = Omit<LlmConfigResponse, 'provider'> & {
+    provider: 'self_hosted_ollama';
+    [key: string]: unknown;
+};
+
+/**
+ * LLM configuration when `provider` is `self_hosted_vllm`. Your own vLLM endpoint, set in `selfHostedParams`.
+ */
+export type SelfHostedVllmLlmResponse = Omit<LlmConfigResponse, 'provider'> & {
+    provider: 'self_hosted_vllm';
+    [key: string]: unknown;
 };
 
 export type SelfHostedParams = {
@@ -913,25 +1107,6 @@ export type SelfHostedParamsResponse = SelfHostedParams & {
     oauth?: ExpandableOAuthResponse;
 };
 
-export type SelfHostedLlm = BaseLlm & {
-    /**
-     * Type of the LLM Provider. The self-hosted LLM allows you to provide your own LLMs. When using this providers, the `selfHostedParams.url` property cannot be omitted.
-     */
-    provider: 'self_hosted_ollama' | 'self_hosted_vllm';
-    /**
-     * Optional. Indicates which cloud LLM provider API the self-hosted endpoint is compatible with (OPENAI, GOOGLE, or ANTHROPIC). Applies when provider is self_hosted_ollama or self_hosted_vllm. Used to select the correct request/response conventions for that backend. Ignored for non–self-hosted providers.
-     */
-    baseProvider?: 'ANTHROPIC' | 'GOOGLE' | 'OPENAI';
-};
-
-export type SelfHostedLlmRequest = SelfHostedLlm & {
-    selfHostedParams: SelfHostedParamsRequest;
-};
-
-export type SelfHostedLlmResponse = SelfHostedLlm & {
-    selfHostedParams?: SelfHostedParamsResponse;
-};
-
 /**
  * Type of the LLM Provider. The supported providers allows you to provide your own API key. When using this providers, the `apiKey` property cannot be omitted.
  */
@@ -964,18 +1139,6 @@ export type ProviderModelsResponse = {
     models: Array<ModelResponse>;
 };
 
-export type ApiKeyLlm = BaseLlm & {
-    provider: ApiKeyLlmProvider;
-};
-
-export type ApiKeyLlmRequest = ApiKeyLlm & {
-    token: IdWrapperRequest;
-};
-
-export type ApiKeyLlmResponse = ApiKeyLlm & {
-    token?: ExpandableTokenResponse;
-};
-
 /**
  * OAuth 2.0 client-credentials settings for authenticating with a self-hosted LLM backend.
  */
@@ -983,15 +1146,15 @@ export type OAuth = {
     /**
      * Token endpoint URL of the OAuth 2.0 authorization server used to request an access token.
      */
-    url: string;
+    url?: string;
     /**
      * OAuth 2.0 client identifier registered with the authorization server.
      */
-    clientId: string;
+    clientId?: string;
     /**
      * OAuth 2.0 grant type used to obtain an access token. Currently only `client_credentials` is supported.
      */
-    grantType: 'client_credentials';
+    grantType?: 'client_credentials';
     /**
      * Optional space-separated list of scopes to request for the access token.
      */
@@ -1019,7 +1182,7 @@ export type OAuthResponse = OAuth & {
 /**
  * The full response representing OAuth. If the `expand=oauth` is **not** used, then only `id` field is returned, otherwise all fields are returned.
  */
-export type ExpandableOAuthResponse = IdResponse | OAuthResponse;
+export type ExpandableOAuthResponse = OAuthResponse;
 
 export type BaseToken = {
     /**
@@ -1065,7 +1228,12 @@ export type NativeToolReferenceRequest = {
 /**
  * List of agent collaborations which allows an agent to hand off its task to other agents. Collaborations remain in the caller's session and do not enable memory by themselves.
  */
-export type AgentCollaborations = Array<{
+export type AgentCollaborations = Array<AgentCollaboration>;
+
+/**
+ * Agent to which the calling agent can hand off its task.
+ */
+export type AgentCollaboration = {
     /**
      * Identifier of the agent.
      */
@@ -1074,17 +1242,12 @@ export type AgentCollaborations = Array<{
      * Description of the agent collaboration.
      */
     description?: string;
-}>;
+};
 
 /**
- * Type of the trigger. When `slack` or `teams` is selected, the agent must have exactly one matching enabled Slack or Teams native tool assigned.
+ * Type of the trigger. When `slack` or `teams` is selected, the agent must have exactly one matching enabled Slack or Teams native tool assigned. `commerce_events` starts the agent when a matching Commerce Event occurs.
  */
-export type TriggerType = 'endpoint' | 'slack' | 'teams';
-
-/**
- * Type of the trigger.
- */
-export type CommerceEventsTriggerType = 'commerce_events';
+export type TriggerType = 'endpoint' | 'slack' | 'teams' | 'commerce_events';
 
 /**
  * Logical operator used to combine multiple filter conditions.
@@ -1157,24 +1320,62 @@ export type CommerceEventTriggerCompoundFilter = {
  */
 export type CommerceEventTriggerFilter = CommerceEventTriggerLeafFilter | CommerceEventTriggerCompoundFilter;
 
+/**
+ * Trigger that starts the agent. The value of `type` determines whether `config` is needed: it is required when `type` is `commerce_events` and not used for the other types.
+ */
 export type AgentTrigger = {
     type: TriggerType;
-} | {
-    type: CommerceEventsTriggerType;
     /**
-     * Additional configuration for the trigger.
+     * Additional configuration for the trigger. Required when `type` is `commerce_events`.
      */
-    config: {
-        /**
-         * List of events that trigger the agent.
-         */
-        events: string;
-        filter?: CommerceEventTriggerFilter;
-        /**
-         * Optional IAM scopes used to obtain an Emporix token when the agent runs from a Commerce Event. When omitted or empty, the agent does not receive `emporix-token`. Each value must be a scope the caller is allowed to grant.
-         */
-        eventScopes?: Array<string>;
-    };
+    config?: CommerceEventsTriggerConfig;
+};
+
+/**
+ * Trigger that starts the agent from an endpoint call.
+ */
+export type EndpointAgentTrigger = Omit<AgentTrigger, 'type'> & {
+    type: 'endpoint';
+    [key: string]: unknown;
+};
+
+/**
+ * Trigger that starts the agent from Slack. The agent must have exactly one enabled Slack native tool assigned.
+ */
+export type SlackAgentTrigger = Omit<AgentTrigger, 'type'> & {
+    type: 'slack';
+    [key: string]: unknown;
+};
+
+/**
+ * Trigger that starts the agent from MS Teams. The agent must have exactly one enabled Teams native tool assigned.
+ */
+export type TeamsAgentTrigger = Omit<AgentTrigger, 'type'> & {
+    type: 'teams';
+    [key: string]: unknown;
+};
+
+/**
+ * Trigger that starts the agent when a matching Commerce Event occurs.
+ */
+export type CommerceEventsAgentTrigger = Omit<AgentTrigger, 'type'> & {
+    type: 'commerce_events';
+    [key: string]: unknown;
+};
+
+/**
+ * Configuration of a `commerce_events` trigger. Required when `type` is `commerce_events`.
+ */
+export type CommerceEventsTriggerConfig = {
+    /**
+     * List of events that trigger the agent.
+     */
+    events: string;
+    filter?: CommerceEventTriggerFilter;
+    /**
+     * Optional IAM scopes used to obtain an Emporix token when the agent runs from a Commerce Event. When omitted or empty, the agent does not receive `emporix-token`. Each value must be a scope the caller is allowed to grant.
+     */
+    eventScopes?: Array<string>;
 };
 
 /**
@@ -1267,7 +1468,7 @@ export type AgentRequest = BaseForAgentRequestAndResponse & {
      * Native tools assigned to the agent, optionally with per-agent `allowedOperations` overrides.
      */
     nativeTools?: Array<NativeToolReferenceRequest>;
-    llmConfig: EmporixLlm | ApiKeyLlmRequest | SelfHostedLlmRequest;
+    llmConfig: LlmConfigRequest;
     mcpServers: AgentMcpServersRequest;
     metadata?: MetadataRequest & {
         /**
@@ -1285,7 +1486,7 @@ export type AgentResponse = BaseForAgentRequestAndResponse & {
      */
     id?: string;
     nativeTools?: AgentNativeToolsResponse;
-    llmConfig?: EmporixLlm | ApiKeyLlmResponse | SelfHostedLlmResponse;
+    llmConfig?: LlmConfigResponse;
     mcpServers?: AgentMcpServersResponse;
     /**
      * @deprecated
@@ -1315,7 +1516,7 @@ export type AgentVersion = BaseForAgentRequestAndResponse & {
      */
     templatePrompt?: string;
     nativeTools?: AgentNativeToolsResponse;
-    llmConfig?: EmporixLlm | ApiKeyLlmResponse | SelfHostedLlmResponse;
+    llmConfig?: LlmConfigResponse;
     mcpServers?: AgentMcpServersResponse;
     metadata: AgentVersionMetadata;
     /**
@@ -1573,22 +1774,15 @@ export type ChatResponse = {
 };
 
 /**
- * Metadata for one generated image or file.
+ * Metadata for one generated image or file. The value of `status` determines whether `artifactId` or `errorCode` is present.
  */
-export type ChatArtifact = ChatArtifactReady | ChatArtifactFailed;
-
-/**
- * A generated file whose bytes are stored. `artifactId` is present.
- */
-export type ChatArtifactReady = {
+export type ChatArtifact = {
+    status: ChatArtifactStatus;
     /**
-     * Media asset id.
+     * Media asset id. Present when `status` is `ready`.
      */
-    artifactId: string;
-    /**
-     * Generated content type.
-     */
-    kind: 'image' | 'file';
+    artifactId?: string;
+    kind: ChatArtifactKind;
     /**
      * File name.
      */
@@ -1602,41 +1796,7 @@ export type ChatArtifactReady = {
      */
     size: number;
     /**
-     * `ready`.
-     */
-    status: 'ready';
-    /**
-     * Generation identifier.
-     */
-    generationId?: string;
-};
-
-/**
- * A generated file that was not stored.
- */
-export type ChatArtifactFailed = {
-    /**
-     * Generated content type.
-     */
-    kind: 'image' | 'file';
-    /**
-     * File name.
-     */
-    filename: string;
-    /**
-     * Media type of the file.
-     */
-    mimeType: string;
-    /**
-     * Size in bytes.
-     */
-    size: number;
-    /**
-     * `failed`.
-     */
-    status: 'failed';
-    /**
-     * Failure code.
+     * Failure code. Present when `status` is `failed`.
      */
     errorCode?: string;
     /**
@@ -1644,6 +1804,32 @@ export type ChatArtifactFailed = {
      */
     generationId?: string;
 };
+
+/**
+ * A generated file whose bytes are stored. `artifactId` is present.
+ */
+export type ChatArtifactReady = Omit<ChatArtifact, 'status'> & {
+    status: 'ready';
+    [key: string]: unknown;
+};
+
+/**
+ * A generated file that was not stored.
+ */
+export type ChatArtifactFailed = Omit<ChatArtifact, 'status'> & {
+    status: 'failed';
+    [key: string]: unknown;
+};
+
+/**
+ * Whether the generated file was stored (`ready`) or not (`failed`).
+ */
+export type ChatArtifactStatus = 'ready' | 'failed';
+
+/**
+ * Generated content type.
+ */
+export type ChatArtifactKind = 'image' | 'file';
 
 /**
  * Provenance details for generated content. Entries are `mixins.provenance.entries`.
@@ -1811,9 +1997,7 @@ export type ChatStreamToolResultData = {
     /**
      * Tool output as a JSON object or array.
      */
-    output: {
-        [key: string]: unknown;
-    } | Array<unknown>;
+    output: unknown;
 };
 
 export type ChatStreamDoneData = unknown & {
@@ -2024,13 +2208,18 @@ export type AgentFromTemplateRequest = BaseForAgentAndTemplateAndHandOff & {
 /**
  * Partial update operation list.
  */
-export type PatchRequest = Array<{
+export type PatchRequest = Array<PatchOperation>;
+
+/**
+ * Partial update operation.
+ */
+export type PatchOperation = {
     op: 'ADD' | 'REMOVE' | 'REPLACE';
     path: string;
     value?: string | {
         [key: string]: unknown;
     };
-}>;
+};
 
 export type ExportResponse = DataWithChecksum & {
     /**

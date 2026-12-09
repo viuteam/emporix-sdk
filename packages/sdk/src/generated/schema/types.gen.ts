@@ -107,6 +107,43 @@ export type SchemaAttributeValue = {
     value: string;
 };
 
+export type SchemaAttributeArrayType = {
+    type: SchemaAttributeType;
+    /**
+     * List of available values for the attribute. Only valid for `ENUM` and `REFERENCE` type.
+     */
+    values?: Array<SchemaAttributeValue>;
+    localized?: Localized;
+    /**
+     * Whether each array item accepts `null`.
+     */
+    nullable?: boolean;
+    /**
+     * Object properties for an array whose `arrayType.type` is `OBJECT`.
+     *
+     * For localized `OBJECT` items, these properties define each language value. None of the nested properties can be localized.
+     *
+     */
+    attributes?: Array<SchemaAttribute>;
+};
+
+export type SchemaFileAttributeArrayType = {
+    type: SchemaAttributeType;
+    /**
+     * List of available values for `ENUM` or `REFERENCE` array items.
+     */
+    values?: Array<SchemaAttributeValue>;
+    localized?: Localized;
+    /**
+     * Whether each array item accepts `null`.
+     */
+    nullable?: boolean;
+    /**
+     * Nested properties of an `OBJECT` array item.
+     */
+    attributes?: Array<SchemaFileAttributeResponse>;
+};
+
 /**
  * Schema attribute.
  */
@@ -128,22 +165,7 @@ export type SchemaFileAttributeResponse = {
     /**
      * Parsed type information for items of an `ARRAY` attribute.
      */
-    arrayType?: {
-        type: SchemaAttributeType;
-        /**
-         * List of available values for `ENUM` or `REFERENCE` array items.
-         */
-        values?: Array<SchemaAttributeValue>;
-        localized?: Localized;
-        /**
-         * Whether each array item accepts `null`.
-         */
-        nullable?: boolean;
-        /**
-         * Nested properties of an `OBJECT` array item.
-         */
-        attributes?: Array<SchemaFileAttributeResponse>;
-    };
+    arrayType?: SchemaFileAttributeArrayType;
 };
 
 /**
@@ -193,25 +215,7 @@ export type SchemaAttribute = {
     /**
      * Contains information about the type used inside an array. It can only be provided for attribute of `ARRAY` type.
      */
-    arrayType?: {
-        type: SchemaAttributeType;
-        /**
-         * List of available values for the attribute. Only valid for `ENUM` and `REFERENCE` type.
-         */
-        values?: Array<SchemaAttributeValue>;
-        localized?: Localized;
-        /**
-         * Whether each array item accepts `null`.
-         */
-        nullable?: boolean;
-        /**
-         * Object properties for an array whose `arrayType.type` is `OBJECT`.
-         *
-         * For localized `OBJECT` items, these properties define each language value. None of the nested properties can be localized.
-         *
-         */
-        attributes?: Array<SchemaAttribute>;
-    };
+    arrayType?: SchemaAttributeArrayType;
 };
 
 export type AbstractSchemaRequest = {
@@ -460,6 +464,13 @@ export type CustomInstanceUpdate = {
     };
 };
 
+export type CustomInstanceBulkUpsertItem = CustomInstanceUpdate & {
+    /**
+     * Custom instance id
+     */
+    id: string;
+};
+
 /**
  * Ownership of the custom instance. It can be assigned explicitly during creation by users with a `manage` scope, or populated automatically based on who created the custom instance. Once set, the owner is immutable and cannot be modified.
  *
@@ -529,7 +540,9 @@ export type CustomInstanceResponse = {
 
 export type CustomInstancesResponse = Array<CustomInstanceResponse>;
 
-export type BulkResponse = Array<{
+export type BulkResponse = Array<BulkResponseEntry>;
+
+export type BulkResponseEntry = {
     /**
      * Index of the processed item, matching the item position in request body.
      */
@@ -552,7 +565,7 @@ export type BulkResponse = Array<{
          */
         message?: string;
     }>;
-}>;
+};
 
 export type BulkPatchCustomInstanceRequest = {
     /**
@@ -3115,12 +3128,7 @@ export type PostSchemaCreateCustomInstancesBulkResponses = {
 export type PostSchemaCreateCustomInstancesBulkResponse = PostSchemaCreateCustomInstancesBulkResponses[keyof PostSchemaCreateCustomInstancesBulkResponses];
 
 export type PutSchemaCreateCustomInstancesBulkData = {
-    body?: Array<{
-        /**
-         * Custom instance id
-         */
-        id: string;
-    } & CustomInstanceUpdate>;
+    body?: Array<CustomInstanceBulkUpsertItem>;
     path: {
         /**
          * Your Emporix tenant name.

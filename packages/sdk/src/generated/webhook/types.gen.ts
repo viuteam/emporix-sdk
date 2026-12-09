@@ -13,6 +13,13 @@ export type AbstractWebhookConfig = {
     provider?: Provider;
 };
 
+export type WebhookConfig = AbstractWebhookConfig & {
+    code?: ConfigCode;
+    configuration?: ConfigurationGet;
+    suspendedAt?: ConfigSuspendedAt;
+    deliveryStatus?: DeliveryStatus;
+};
+
 /**
  * SVIX_SHARED config
  */
@@ -100,8 +107,6 @@ export type HttpConfig = {
     headers?: HttpHeadersConfig;
     eventsConfiguration?: EventsConfiguration;
 };
-
-export type Configuration = EmptyConfiguration | SvixConfig | HttpConfig;
 
 export type WebhookConfigPartialUpdates = Array<WebhookConfigPartialUpdate>;
 
@@ -381,12 +386,74 @@ export type ConfigCode = string;
  */
 export type Provider = 'SVIX_SHARED' | 'SVIX' | 'HTTP';
 
-export type WebhookConfigUpdate = AbstractWebhookConfig & {
-    configuration?: Configuration;
+/**
+ * Configuration for the chosen `provider`:
+ *
+ * * `SVIX_SHARED` – empty object
+ * * `SVIX` – Svix configuration
+ * * `HTTP` – HTTP configuration
+ */
+export type WebhookProviderConfiguration = EmptyConfiguration | SvixConfig | HttpConfig;
+
+/**
+ * Webhook configuration. The value of `provider` determines the type of `configuration`.
+ */
+export type WebhookConfigUpdate = {
+    /**
+     * Indicates whether a given configuration is active. Only one configuration can be active at a time.
+     */
+    active?: boolean;
+    /**
+     * Indicates which provider should be used. Determines the type of `configuration`.
+     */
+    provider: Provider;
+    configuration?: WebhookProviderConfiguration;
 };
 
-export type WebhookConfigCreation = WebhookConfigUpdate & {
+export type SvixSharedWebhookConfigUpdate = Omit<WebhookConfigUpdate, 'provider'> & {
+    configuration?: EmptyConfiguration;
+    provider: 'SVIX_SHARED';
+};
+
+export type SvixWebhookConfigUpdate = Omit<WebhookConfigUpdate, 'provider'> & {
+    configuration?: SvixConfig;
+    provider: 'SVIX';
+};
+
+export type HttpWebhookConfigUpdate = Omit<WebhookConfigUpdate, 'provider'> & {
+    configuration?: HttpConfig;
+    provider: 'HTTP';
+};
+
+/**
+ * Webhook configuration to create. The value of `provider` determines the type of `configuration`.
+ */
+export type WebhookConfigCreation = {
+    /**
+     * Indicates whether a given configuration is active. Only one configuration can be active at a time.
+     */
+    active?: boolean;
+    /**
+     * Indicates which provider should be used. Determines the type of `configuration`.
+     */
+    provider: Provider;
     code: ConfigCode;
+    configuration?: WebhookProviderConfiguration;
+};
+
+export type SvixSharedWebhookConfigCreation = Omit<WebhookConfigCreation, 'provider'> & {
+    configuration?: EmptyConfiguration;
+    provider: 'SVIX_SHARED';
+};
+
+export type SvixWebhookConfigCreation = Omit<WebhookConfigCreation, 'provider'> & {
+    configuration?: SvixConfig;
+    provider: 'SVIX';
+};
+
+export type HttpWebhookConfigCreation = Omit<WebhookConfigCreation, 'provider'> & {
+    configuration?: HttpConfig;
+    provider: 'HTTP';
 };
 
 /**
@@ -581,6 +648,12 @@ export type WebhookStatistics = {
      * Maximum number of events that the tenant is allowed to send in a specified month.
      */
     webhooksLimit?: number;
+};
+
+export type WebhookConfigWritable = AbstractWebhookConfig & {
+    code?: ConfigCode;
+    configuration?: ConfigurationGetWritable;
+    deliveryStatus?: DeliveryStatus;
 };
 
 export type ConfigurationGetWritable = {
@@ -797,12 +870,7 @@ export type GetWebhookListConfigsResponses = {
     /**
      * Returning list of webhook configs.
      */
-    200: Array<AbstractWebhookConfig & {
-        code?: ConfigCode;
-        configuration?: ConfigurationGet;
-        suspendedAt?: ConfigSuspendedAt;
-        deliveryStatus?: DeliveryStatus;
-    }>;
+    200: Array<WebhookConfig>;
 };
 
 export type GetWebhookListConfigsResponse = GetWebhookListConfigsResponses[keyof GetWebhookListConfigsResponses];
@@ -979,12 +1047,7 @@ export type GetWebhookRetrieveConfigResponses = {
     /**
      * Returning a webhook config.
      */
-    200: AbstractWebhookConfig & {
-        code?: ConfigCode;
-        configuration?: ConfigurationGet;
-        suspendedAt?: ConfigSuspendedAt;
-        deliveryStatus?: DeliveryStatus;
-    };
+    200: WebhookConfig;
 };
 
 export type GetWebhookRetrieveConfigResponse = GetWebhookRetrieveConfigResponses[keyof GetWebhookRetrieveConfigResponses];

@@ -187,7 +187,9 @@ export type Template = {
 /**
  * List of bundled products
  */
-export type BundledProducts = Array<{
+export type BundledProducts = Array<BundledProduct>;
+
+export type BundledProduct = {
     /**
      * Identifier of the bundled product.
      */
@@ -196,7 +198,7 @@ export type BundledProducts = Array<{
      * Amount of bundled products. Must be a positive number.
      */
     amount: number;
-}>;
+};
 
 export type Value = {
     key?: string | number | boolean;
@@ -238,7 +240,12 @@ export type TaxClasses = {
  */
 export type Published = boolean;
 
-export type SalePricesData = Array<{
+export type SalePricesData = Array<SalePrice>;
+
+/**
+ * Mixins of the `salePricesData`.
+ */
+export type SalePrice = {
     /**
      * The sale price for the product.
      */
@@ -252,10 +259,10 @@ export type SalePricesData = Array<{
      */
     salePriceEnd?: string;
     /**
-     * Marks the enabled sale price. Only one price should be marked.
+     * Marks the enabled sale price. At most one sale price can be enabled.
      */
     enabled?: boolean;
-}>;
+};
 
 /**
  * Mixins of the `productCustomAttributes`.
@@ -512,7 +519,9 @@ export type Id = string;
 /**
  * Media files attached to the product.
  */
-export type ProductMedia = Array<{
+export type ProductMedia = Array<ProductMediaFile>;
+
+export type ProductMediaFile = {
     id?: string;
     yrn?: Yrn;
     contentType?: string;
@@ -531,7 +540,7 @@ export type ProductMedia = Array<{
     mixins?: {
         [key: string]: unknown;
     };
-}>;
+};
 
 export type ProductCore = {
     name?: LocalizedValue;

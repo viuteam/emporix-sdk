@@ -108,6 +108,12 @@ export type MixinSchemas = {
     [key: string]: string;
 };
 
+export type ErrorDetail = {
+    message?: string;
+    messageTemplate?: string;
+    path?: string;
+};
+
 /**
  * Unique identifier of the label.
  *
@@ -242,11 +248,7 @@ export type PostLabelCreateLabelErrors = {
     /**
      * Request was syntactically incorrect. Details of the error are included in the response payload.
      */
-    400: Array<{
-        message?: string;
-        messageTemplate?: string;
-        path?: string;
-    }>;
+    400: Array<ErrorDetail>;
     /**
      * error
      *
@@ -553,11 +555,7 @@ export type PutLabelUpdateLabelErrors = {
     /**
      * Request was syntactically incorrect. Details of the error are included in the response payload.
      */
-    400: Array<{
-        message?: string;
-        messageTemplate?: string;
-        path?: string;
-    }>;
+    400: Array<ErrorDetail>;
     /**
      * error
      *
