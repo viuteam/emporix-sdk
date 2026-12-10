@@ -1466,6 +1466,34 @@ export type ImportSourceIssue = {
     unresolvedParents?: number;
 };
 
+export type StreamOrder = {
+    /**
+     * Stream names in the order they run.
+     */
+    order?: Array<string>;
+    /**
+     * For each stream name, the streams that must run before it. A stream with no dependencies has an empty list.
+     */
+    prereqs?: {
+        [key: string]: Array<string>;
+    };
+};
+
+export type FileUploadLimits = {
+    /**
+     * The largest file accepted, in bytes.
+     */
+    maxUploadBytes?: number;
+    /**
+     * Whether `maxUploadBytes` is set by the API gateway in front of the service rather than by the service itself. A larger file is then refused by the gateway, with the gateway's own `413` error body, before it reaches the service. Use the connection's file URL for it.
+     */
+    gatewayLimited?: boolean;
+    /**
+     * False when the environment has nowhere to store an uploaded file. A file URL on the connection does not help: a fetched file is stored in the same place.
+     */
+    uploadSupported?: boolean;
+};
+
 /**
  * Stream
  *
@@ -2321,20 +2349,7 @@ export type GetImporttoolStreamFileLimitsResponses = {
     /**
      * The request was successful.
      */
-    200: {
-        /**
-         * The largest file accepted, in bytes.
-         */
-        maxUploadBytes?: number;
-        /**
-         * Whether `maxUploadBytes` is set by the API gateway in front of the service rather than by the service itself. A larger file is then refused by the gateway, with the gateway's own `413` error body, before it reaches the service. Use the connection's file URL for it.
-         */
-        gatewayLimited?: boolean;
-        /**
-         * False when the environment has nowhere to store an uploaded file. A file URL on the connection does not help: a fetched file is stored in the same place.
-         */
-        uploadSupported?: boolean;
-    };
+    200: FileUploadLimits;
 };
 
 export type GetImporttoolStreamFileLimitsResponse = GetImporttoolStreamFileLimitsResponses[keyof GetImporttoolStreamFileLimitsResponses];
@@ -2854,18 +2869,7 @@ export type GetImporttoolStreamOrderResponses = {
     /**
      * The request was successful. The stream order is returned.
      */
-    200: {
-        /**
-         * Stream names in the order they run.
-         */
-        order?: Array<string>;
-        /**
-         * For each stream name, the streams that must run before it. A stream with no dependencies has an empty list.
-         */
-        prereqs?: {
-            [key: string]: Array<string>;
-        };
-    };
+    200: StreamOrder;
 };
 
 export type GetImporttoolStreamOrderResponse = GetImporttoolStreamOrderResponses[keyof GetImporttoolStreamOrderResponses];

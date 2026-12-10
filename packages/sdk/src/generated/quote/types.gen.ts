@@ -148,12 +148,14 @@ export type QuoteItemUpdate = {
 /**
  * Quote item ID.
  */
-export type QuoteItemsReplaceUpdate = Array<QuoteItemUpdate & {
+export type QuoteItemsReplaceUpdate = Array<QuoteItemReplacement>;
+
+export type QuoteItemReplacement = QuoteItemUpdate & {
     /**
      * ID of the item. It's generated automatically when it's not provided.
      */
     itemId?: string;
-}>;
+};
 
 export type AddressResponse = {
     /**
@@ -936,24 +938,28 @@ export type QuoteShippingRequest = {
 /**
  * List of item IDs.
  */
-export type QuoteItemIds = Array<{
+export type QuoteItemIds = Array<QuoteItemReference>;
+
+export type QuoteItemReference = {
     /**
      * ID of the item.
      */
     itemId?: string;
-}>;
+};
 
 /**
  * Quote update operation list.
  */
-export type QuoteUpdateRequest = Array<{
+export type QuoteUpdateRequest = Array<PatchOperation>;
+
+export type PatchOperation = {
     op: 'ADD' | 'REMOVE' | 'REPLACE';
     /**
      * JSON Pointer path of the quote field to update. The `/companyName` value is deprecated; use `/legalEntityId` instead.
      */
     path: '/status' | '/validTo' | '/comment' | '/billingAddressId' | '/shippingAddressId' | '/companyName' | '/legalEntityId' | '/customerId' | '/shipping' | '/restriction' | '/customerReference' | '/customerComment' | '/items' | '/items/{itemId}' | '/items/{itemId}/price' | '/items/{itemId}/mixins/{mixinsPath}' | '/items/{itemId}/metadata/mixins/{mixinsPath}' | '/items/{itemId}/product/mixins/{mixinsPath}' | '/items/{itemId}/product/metadata/mixins/{mixinsPath}' | '/mixins/{mixinsPath}' | '/metadata/{mixinsPath}';
     value?: QuoteUpdateValues;
-}>;
+};
 
 export type QuoteUpdateValues = QuoteItemUpdate | QuoteItemsReplaceUpdate | QuoteItemUpdatePrice | QuoteUpdateStatus | QuoteShipping | QuoteItemIds | string | {
     [key: string]: unknown;
@@ -962,7 +968,9 @@ export type QuoteUpdateValues = QuoteItemUpdate | QuoteItemsReplaceUpdate | Quot
 /**
  * Quote update operation list.
  */
-export type QuoteHistory = Array<{
+export type QuoteHistory = Array<QuoteHistoryEntry>;
+
+export type QuoteHistoryEntry = {
     /**
      * The unique ID of the audit log.
      */
@@ -1002,7 +1010,7 @@ export type QuoteHistory = Array<{
      * Modification date.
      */
     modifiedAt?: string;
-}>;
+};
 
 /**
  * QuoteCreateFromCartRequest

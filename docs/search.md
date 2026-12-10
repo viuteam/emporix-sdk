@@ -90,7 +90,7 @@ await client.search.upsertIndex("legal-entity", "companies", {
 
 await client.search.search("legal-entity", {
   index: "companies",
-  queries: [{ type: "TEXT", query: "mueller", field: "name", analyzer: "SOUNDS_LIKE" }],
+  queries: { type: "TEXT", query: "mueller", field: "name", analyzer: "SOUNDS_LIKE" },
 });
 ```
 
@@ -159,7 +159,7 @@ const page = await client.search.search(
   "VEHICLE",
   {
     index: "vehicles",
-    queries: [{ type: "TEXT", query: "diesel", field: "name.en", fuzzy: { enabled: true, maxEdits: 1 } }],
+    queries: { type: "TEXT", query: "diesel", field: "name.en", fuzzy: { enabled: true, maxEdits: 1 } },
     filters: { field: "mixins.brand.horsepower", operator: "BETWEEN", value: [120, 250] },
   },
   { pageSize: 20, sort: "code:ASC", totalCount: true }, // `code` is indexed with `exact`
@@ -167,9 +167,12 @@ const page = await client.search.search(
 // page.items: SearchHit[] — the stored document plus `id` and `_score`
 ```
 
-- `queries` takes an array (any query matches), `{ and: [...] }` (every query
-  matches) or `{ or: [...] }`. Match types: `TEXT`, `PHRASE`, `AUTOCOMPLETE`,
-  `WILDCARD` (`*` and `?`; no fuzzy matching).
+- `queries` takes one query node: a single query, `{ and: [...] }` (every query
+  matches) or `{ or: [...] }` (any query matches). An array of nodes is still
+  accepted as shorthand for an `or` group; the spec no longer types it since
+  2026-12-09, but documents it, and `SearchInput` / `SavedSearchInput` keep
+  allowing it. `boost` belongs on a single query, not on a group. Match types:
+  `TEXT`, `PHRASE`, `AUTOCOMPLETE`, `WILDCARD` (`*` and `?`; no fuzzy matching).
 - `filters` narrow the matches without changing the score. Operators: `EQ`,
   `NEQ`, `GT`, `GTE`, `LT`, `LTE`, `BETWEEN` (two values, inclusive), `IN`,
   `NOT_IN` (non-empty array), `EXISTS` (boolean), `CONTAINS` (see below).

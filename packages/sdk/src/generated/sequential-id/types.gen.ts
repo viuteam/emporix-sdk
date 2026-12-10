@@ -40,28 +40,33 @@ export type SequenceSchemas = Array<SequenceSchema>;
  * Placeholder definitions used in `preText` and `postText`. Names must start and end with `__`.
  */
 export type Placeholders = {
-    [key: string]: {
-        /**
-         * Flag indicating whether the placeholder must be resolved when generating an ID.
-         */
-        required: boolean;
-        /**
-         * Replacement used when the placeholder is not set in the request. Used only when `required` is `false`.
-         */
-        default?: string;
-        /**
-         * Dotted path into the site or site mixins response. Resolved when `siteCode` is provided.
-         */
-        sitePath?: string;
-        /**
-         * Maximum array elements to include. Defaults to `3`. Ignored for scalars.
-         */
-        arrayLimit?: number;
-        /**
-         * Separator for joined array elements. Defaults to `-`. Ignored for scalars.
-         */
-        delimiter?: string;
-    };
+    [key: string]: PlaceholderDefinition;
+};
+
+/**
+ * Properties used as placeholders.
+ */
+export type PlaceholderDefinition = {
+    /**
+     * Flag indicating whether the placeholder must be resolved when generating an ID.
+     */
+    required: boolean;
+    /**
+     * Replacement used when the placeholder is not set in the request. Used only when `required` is `false`.
+     */
+    default?: string;
+    /**
+     * Dotted path into the site or site mixins response. Resolved when `siteCode` is provided.
+     */
+    sitePath?: string;
+    /**
+     * Maximum array elements to include. Defaults to `3`. Ignored for scalars.
+     */
+    arrayLimit?: number;
+    /**
+     * Separator for joined array elements. Defaults to `-`. Ignored for scalars.
+     */
+    delimiter?: string;
 };
 
 export type SequenceSchemaCreate = {
@@ -131,29 +136,36 @@ export type NextIdResponse = {
 };
 
 export type SchemaBatchNextIdRequest = {
-    [key: string]: {
-        /**
-         * The number of IDs to create sequentially in one request.
-         */
-        numberOfIds?: number;
-        /**
-         * The pattern to follow for the nextID.
-         */
-        sequenceKey?: string;
-        /**
-         * The filler text for values based on certain properties or settings in the system.
-         */
-        placeholders?: unknown;
-    };
+    [key: string]: SchemaBatchNextIdCommand;
+};
+
+export type SchemaBatchNextIdCommand = {
+    /**
+     * The number of IDs to create sequentially in one request.
+     */
+    numberOfIds?: number;
+    /**
+     * The pattern to follow for the nextID.
+     */
+    sequenceKey?: string;
+    /**
+     * The filler text for values based on certain properties or settings in the system.
+     */
+    placeholders?: unknown;
 };
 
 export type SchemaBatchNextIdResponse = {
-    [key: string]: {
-        /**
-         * The sequence ID(s) created according to the selected schema.
-         */
-        ids?: Array<string>;
-    };
+    [key: string]: SchemaBatchNextIdResult;
+};
+
+/**
+ * IDs created for one sequence schema.
+ */
+export type SchemaBatchNextIdResult = {
+    /**
+     * The sequence ID(s) created according to the selected schema.
+     */
+    ids?: Array<string>;
 };
 
 /**

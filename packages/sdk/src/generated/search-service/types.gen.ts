@@ -278,11 +278,11 @@ export type ResourceMetadata = {
 
 export type SearchRequest = unknown & {
     /**
-     * Queries to match. Use an array as shorthand for an `or` group, or an `and` group, an `or` group, or one query.
+     * Queries to match: an `and` group, an `or` group, or one query. The API also accepts an array of query nodes as shorthand for an `or` group.
      *
      * `name` is localized. The search uses the field path as sent. It does not expand `name` with the `Accept-Language` value.
      */
-    queries?: Array<QueryNode> | QueryNode;
+    queries?: QueryNode;
     filters?: FilterNode;
     /**
      * Name of the index to query.
@@ -326,9 +326,9 @@ export type SavedQueryRequest = unknown & {
      */
     index: string;
     /**
-     * Queries stored with the saved search. A list is stored as one `or` group. A single query object is stored unchanged.
+     * Queries stored with the saved search, as an `and` group, an `or` group, or one query. The query node is stored unchanged. The API also accepts an array of query nodes as shorthand for an `or` group, and stores it as one `or` group.
      */
-    queries?: Array<QueryNode> | QueryNode;
+    queries?: QueryNode;
     filters?: FilterNode;
     metadata?: QueryMetadataRequest;
 };
@@ -408,7 +408,7 @@ export type QueryNode = {
      */
     field?: string;
     /**
-     * Score multiplier for matches on this field. The default is 1.
+     * Score multiplier for matches on this field. When omitted, the service uses 1. Allowed only on a query, not on an `and` or `or` group.
      */
     boost?: number;
     fuzzy?: Fuzzy;

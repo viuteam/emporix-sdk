@@ -229,11 +229,17 @@ export type ItemAssignmentResponse = {
     metadata?: MetadataResponse;
 };
 
-export type CategoryTreeResponse = Array<{
+export type CategoryTreeResponse = Array<CategoryTreeNode>;
+
+export type CategoryTreeNode = {
     /**
      * Unique identifier of an existing category.
      */
     id: string;
+    /**
+     * Identifier of the parent category. Present on subcategories.
+     */
+    parentId?: string;
     /**
      * Unique code of an existing category.
      */
@@ -279,10 +285,11 @@ export type CategoryTreeResponse = Array<{
      * Indicates if the category is assigned to any segment.
      */
     isSegmentAssigned: boolean;
-    subcategories?: Array<{
-        [key: string]: unknown;
-    }>;
-}>;
+    /**
+     * Subcategories of this category.
+     */
+    subcategories?: Array<CategoryTreeNode>;
+};
 
 export type MetadataCreate = {
     /**

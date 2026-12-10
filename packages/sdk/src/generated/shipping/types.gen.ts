@@ -10,7 +10,9 @@ export type ClientOptions = {
  */
 export type ActualDeliveryWindows = Array<ActualDeliveryWindow>;
 
-export type Patch = Array<{
+export type Patch = Array<PatchOperation>;
+
+export type PatchOperation = {
     /**
      * Indicates an operation which should be done. Available operations: `add`, `remove` and `replace`
      */
@@ -25,7 +27,7 @@ export type Patch = Array<{
     value?: string | {
         [key: string]: unknown;
     };
-}>;
+};
 
 /**
  * Actual delivery window
@@ -119,15 +121,7 @@ export type DeliveryTime = BasicDeliveryTime & {
  * Delivery Time
  */
 export type UpdateDeliveryTime = BasicDeliveryTime & {
-    /**
-     * metadata of the document
-     */
-    metadata?: {
-        /**
-         * version of the document
-         */
-        version: number;
-    };
+    metadata?: MetadataUpdate;
 };
 
 /**
@@ -264,6 +258,16 @@ export type MetaData = {
 };
 
 /**
+ * Metadata of the document.
+ */
+export type MetadataUpdate = {
+    /**
+     * Version of the document.
+     */
+    version: number;
+};
+
+/**
  * Collection of sites.
  */
 export type Sites = Array<Site>;
@@ -324,6 +328,42 @@ export type ResourceCreatedResponse = {
      * Created resource’s unique identifier.
      */
     id?: string;
+};
+
+/**
+ * Bulk response entry
+ *
+ * Schema for API bulk response.
+ */
+export type BulkResponseEntry = {
+    /**
+     * Identifier of the delivery time
+     */
+    id?: string;
+    /**
+     * Index of the creating entity
+     */
+    index: number;
+    /**
+     * HTTP status code of the result for this item. It can differ from the status code of the whole response.
+     */
+    code: number;
+    /**
+     * original HTTP error status name
+     */
+    status: string;
+    /**
+     * Error codes in case validation problems
+     */
+    errorCodes?: Array<string>;
+    /**
+     * descriptive error message for debugging
+     */
+    message: string;
+    /**
+     * list of problems causing this error
+     */
+    details?: Array<string>;
 };
 
 /**
@@ -626,7 +666,7 @@ export type DeliveryWindowValidationDto = {
  */
 export type ErrorMessage = {
     /**
-     * original HTTP error code, should be consistent with the response HTTP code
+     * HTTP status code of the result for this item. It can differ from the status code of the whole response.
      */
     status: number;
     /**
@@ -2999,36 +3039,7 @@ export type PostShippingCreateDeliveryTimesBulkResponses = {
     /**
      * Multi-status with all the details
      */
-    207: Array<{
-        /**
-         * Identifier of the delivery time
-         */
-        id?: string;
-        /**
-         * Index of the creating entity
-         */
-        index: number;
-        /**
-         * original HTTP error code, should be consistent with the response HTTP code
-         */
-        code: number;
-        /**
-         * original HTTP error status name
-         */
-        status: string;
-        /**
-         * Error codes in case validation problems
-         */
-        errorCodes?: Array<string>;
-        /**
-         * descriptive error message for debugging
-         */
-        message: string;
-        /**
-         * list of problems causing this error
-         */
-        details?: Array<string>;
-    }>;
+    207: Array<BulkResponseEntry>;
 };
 
 export type PostShippingCreateDeliveryTimesBulkResponse = PostShippingCreateDeliveryTimesBulkResponses[keyof PostShippingCreateDeliveryTimesBulkResponses];

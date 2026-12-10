@@ -227,7 +227,11 @@ export class OrdersService {
     });
   }
 
-  /** Convenience: transitions to `DECLINED` (customer cancel). */
+  /**
+   * Convenience: transitions to `DECLINED` (customer cancel). A customer can
+   * decline an order whose status is `CREATED` or `CONFIRMED` (since 2026-12-09;
+   * before, only `CREATED`).
+   */
   async cancel(
     orderId: string,
     auth: AuthContext,
@@ -433,7 +437,15 @@ export class SalesOrdersService {
     });
   }
 
-  /** Transitions a sales-order to a new status (`POST /salesorders/{orderId}/transitions`). */
+  /**
+   * Transitions a sales-order to a new status (`POST /salesorders/{orderId}/transitions`).
+   * Only a transition available for the current status is accepted —
+   * `IN_CHECKOUT` → `CREATED`/`DECLINED`, `CREATED` → `CONFIRMED`/`DECLINED`,
+   * `CONFIRMED` → `SHIPPED`/`COMPLETED`/`DECLINED` (with or without shipment
+   * data), `SHIPPED` → `COMPLETED`; `COMPLETED` and `DECLINED` are terminal.
+   * Sending the current status changes nothing and answers `204`; any other
+   * status answers `403`. {@link listTransitions} returns the available ones.
+   */
   async transition(orderId: string, input: Transition, auth: AuthContext): Promise<void> {
     await this.ctx.http.request<void>({
       method: "POST",
