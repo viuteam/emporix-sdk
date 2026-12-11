@@ -122,7 +122,10 @@ too.
 - A queued run says what it waits for in `queueWaitingFor`: `WORKER` (with an
   approximate `queuePosition`, `1` starts next), `PREVIOUS_RUN` (the
   configuration's current run) or `TENANT_LIMIT` (`maxConcurrentImports` runs
-  are already executing — they now wait instead of the old `429`).
+  are already executing — they wait instead of being rejected).
+- **The monthly limit rejects** (since 2026-12-11). Once the tenant has used up
+  `maxEntitiesPerMonth`, a real `triggerRun` and every `retryRun` answer `429`;
+  see [Monthly limit and a switched-off tenant](#monthly-limit-and-a-switched-off-tenant).
 - A configuration holds at most one executing and one queued run. While it has
   a run `QUEUED`, `RUNNING` or `RESUMABLE`, `triggerRun` and `retryRun` answer
   `409`.
@@ -191,10 +194,10 @@ upstream names a changed target schema.
 Since 2026-10-28 the counters reconcile, on the run and on each of its streams:
 
 ```
-recordsRead = created + updated + skipped + unresolvedParents + deleted + failed + collapsed + embedded
+recordsRead = created + updated + skipped + unresolvedParents + deleted + failed + collapsed + embedded + waiting
 ```
 
-A sum over only some of them will not balance. Two of them are new:
+A sum over only some of them will not balance. Three need explaining:
 
 - `collapsed` counts source rows that repeated a key **within one batch**. They
   are merged before the write, last row wins. A repeat in a later batch is
@@ -204,6 +207,15 @@ A sum over only some of them will not balance. Two of them are new:
   wrote them inside its own instance. They are never counted as created, updated
   or skipped; when the parent turns out unchanged, failed or absent, they move to
   `skipped`, `failed` or `unresolvedParents` once the parent's pass completes.
+- `waiting` (since 2026-12-11) counts records waiting for a record they
+  reference that does not exist in Emporix yet — a subsidiary that comes before
+  its parent legal entity in the feed, say. After all streams finish, the run
+  retries them in waiting passes until a pass writes nothing more; each is then
+  counted as created, updated or failed. So `waiting` is `0` on a run that
+  finishes `SUCCEEDED` or `PARTIAL`, and is only non-zero while you watch a run
+  or on a run that was cancelled or failed before its waiting passes (those
+  records are dropped unwritten). Each stream also reports `waitingPasses`, which
+  is not part of the sum.
 
 `listRunErrors` names the cause of each failed record in `errorCode`, a plain
 string rather than an enum — give any `switch` over it a default branch.
@@ -213,6 +225,11 @@ with an error) are not faults of the import, and their `message` is a sentence
 naming what to change. `REJECTED_BY_SOURCE` fails one record because of its data
 — a delimited-file row whose array has more elements than
 `sourceDataset.arrays.maxElements`, say — while the rest of the file is imported.
+Since 2026-12-11 two more codes exist: `MISSING_REFERENCE` (a record waited
+until the end of the run for a record it references, which never appeared, and
+was not written) and `LINK` (both records were written, but the link between
+them — a location onto its legal entity, a subsidiary onto its parent — could
+not be applied).
 
 ### Run diagnostics
 
@@ -231,9 +248,19 @@ for (const row of diag.rows ?? []) {
 const csv = await client.imports.downloadRunDiagnosticsCsv(run.id!); // string, for a ticket
 ```
 
+Since 2026-12-11 there is a third `kind`, `MISSING_REFERENCE`, and unlike the
+other two it **is** a failure: a record that was not written, or a link that was
+not applied, because a record it references does not exist and the run did not
+write it. `waitingFor` names the missing records (`legal entity 'XCO-9'`,
+several separated by semicolons). The record is counted in `failed` and also
+listed by `listRunErrors` with the code `MISSING_REFERENCE`; a link is not
+counted and is listed with the code `LINK`. To count these failures, count those
+run errors — `failed` includes other failures, and the diagnostic rows are a
+sample.
+
 | Trap | Detail |
 |---|---|
-| a **sample**, not the set | `recorded` is how many rows were stored, `sampleTruncated` whether a stream hit the cap; the run's counters are the real totals — `rows.length` is not |
+| a **sample**, not the set | `recorded` is how many rows were stored, `sampleTruncated` whether a stream hit the cap; the run's counters are the real totals for `REPEATED_KEY` and `UNRESOLVED_PARENT`, the `MISSING_REFERENCE` run errors for that kind — `rows.length` is neither |
 | two `limit` defaults | 500 for the JSON call, 50 000 for the CSV (both max 50 000) |
 | CSV cells may start with `'` | a value beginning with `=`, `+`, `-` or `@` is prefixed with an apostrophe so a spreadsheet does not run it as a formula — strip it when parsing |
 | comment lines in the CSV | above the header, recording whether `limit` or the cap cut rows off |
@@ -284,10 +311,13 @@ stream in its `sourceIssues` array.
 ## File-based streams
 
 Since 2026-10-28 a stream can read a delimited file — CSV or one of its
-variants — and, per the spec vendored on 2026-11-24, an XML file. The file must
-be in the format of the stream's connection, and may be compressed as `.gz` or
-`.zip`. The file goes through the stream's queue: upload it, then trigger a run,
-which drains the queue.
+variants — and, per the spec vendored on 2026-11-24, an XML file; since
+2026-12-11 also a JSON file (see [JSON files](#json-files)). The file must be in
+the format of the stream's connection, and may be compressed as `.gz` or
+`.zip`. **The upload does not check the format:** a file in another format is
+queued, and the run that reads it fails the stream with `CONFIGURATION`, its
+`message` naming both formats. The file goes through the stream's queue: upload
+it, then trigger a run, which drains the queue.
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -395,6 +425,75 @@ The SDK needs no change for this: `sourceDataset` is typed from the spec, and
 `uploadStreamFile` sends the bytes as they are. Not verified against a live
 tenant.
 
+### JSON files
+
+Since 2026-12-11 a stream whose connection reads JSON takes one JSON document,
+or one JSON object per line (JSON Lines), recognised from the content. From
+`sourceDataset`, `nullLiterals`, `trimValues`, `compression` and `maxColumns`
+apply; `charset` does not (the file is read as UTF-8, UTF-16 or UTF-32, detected
+from its first bytes). Where the records are is set by exactly one of:
+
+- **`recordsPath`** — the dotted path to the list of records, written as for an
+  HTTP source's JSON response (`data.orders`; a leading `$.` is ignored). A path
+  to an object reads that object as one record.
+- **`recordsAtRoot: true`** — the file itself: a list gives one record per
+  entry, an object one record, JSON Lines one record per line.
+
+Fields are named as for an HTTP source's JSON response: `customer.address.city`,
+`tags[]`, `lines[].sku`. A file may nest at most 200 levels deep.
+
+| Situation | Result |
+|---|---|
+| neither `recordsPath` nor `recordsAtRoot` | the stream fails with `CONFIGURATION` |
+| `recordsPath` set, and the file is a list, JSON Lines, or several values in a row | the stream fails with `CONFIGURATION` |
+| the path leads to a single value, or the file is one | the stream fails with `CONFIGURATION` |
+| the path matches nothing while the file holds another list | the stream fails with `CONFIGURATION`; `message` names that list |
+| the path matches nothing and no list exists, or leads to `null` | no records — no error |
+| the list's entries (or its first 1,000) are all plain values | the stream fails with `CONFIGURATION` |
+| one entry is not an object; a JSON Lines line is invalid, not an object, holds several values or exceeds 16,777,216 characters; a record exceeds `maxColumns` | only that record fails, with `REJECTED_BY_SOURCE` |
+
+### JSON inside a field: `jsonColumns`
+
+Since 2026-12-11 a stream lists in `jsonColumns` the source fields whose
+**text** holds JSON — a CSV column, an XML element, a string field of a JSON file
+or HTTP response, a Celonis column; inside a list, name it with the list
+(`lines[].payload`). Their contents become fields named like a JSON file's: an
+`attributes` column holding `{"color":"red","variants":[{"sku":"A-1"}]}` yields
+`attributes.color` and `attributes.variants[].sku`, which can be mapped (and, if
+single-valued, be the key). The original field is kept; an existing field wins
+over an expanded one of the same name. Invalid JSON, more than one value, over
+10,000,000 characters, nesting deeper than 200, or more than 10,000 added values
+fails that record alone with `REJECTED_BY_SOURCE`.
+
+`jsonColumns` belongs to the stream's **draft** mappings: it is saved and
+published with them in the Import Tool, a stream update does not change it, a
+real run uses the published list and a dry run of the drafts this one. Read it
+from `getStream`; nothing in the SDK writes it. Not verified against a live
+tenant.
+
+## Customer and Client Management targets
+
+Since 2026-12-11 a stream's `targetWriter` can also be `emporix.customer`,
+`emporix.customerAddress`, `emporix.legalEntity`, `emporix.location` or
+`emporix.contactAssignment`. These, like `emporix.product` and
+`emporix.category`, work only in `STANDALONE` and `FAN_OUT` streams. References
+go by `customerId` and `legalEntityId`; a `FAN_OUT` stream fills an unmapped
+`customerId` from a customer parent stream and a location's `legalEntityId`
+from a legal-entity parent stream (a contact assignment's `legalEntityId` must
+always be mapped).
+
+| `targetWriter` | `writeStrategy` | `targetOptions` |
+|---|---|---|
+| `emporix.customer` | `PATCH` | `matchField`: `EMAIL` (default, by `contactEmail`) or `ID` (by customer number); `sendPasswordReset` (default `false`) for new customers without a password hash |
+| `emporix.customerAddress` | `PATCH` | — |
+| `emporix.legalEntity` | `MERGE_PUT` | `whenParentMissing`: `HOLD` (default; the subsidiary waits, then fails `MISSING_REFERENCE`) or `CREATE_THEN_LINK` (created as a company at once, linked when the parent arrives, else the link fails `LINK`) |
+| `emporix.location` | `REPLACE_PUT` | — |
+| `emporix.contactAssignment` | `REPLACE_PUT` | — |
+
+`targetWriter` is a string and `targetOptions` an open record in the spec, so
+the SDK needed no change. Not
+verified against a live tenant.
+
 ## Streaming a run
 
 ```ts
@@ -493,6 +592,48 @@ for await (const ev of client.imports.streamRun(retried.id!)) {
 
 Reading the thresholds is all this service covers — changing them needs
 `importtool.import_manage`, which is outside the scope this surface is built on.
+
+### Monthly limit and a switched-off tenant
+
+Since 2026-12-11 `getLicense()` also reports `maxEntitiesPerMonth` — the records
+real runs may create or update per calendar month (UTC), across every
+configuration; `0` means no limit — and the month's `monthlyUsage`:
+
+```ts
+const { maxEntitiesPerMonth, monthlyUsage, enabled } = await client.imports.getLicense();
+// monthlyUsage: { month: "2026-12", used, limit, remaining, percentUsed, exhausted, resetsAt }
+// remaining and percentUsed are null when there is no limit
+```
+
+Skipped-as-unchanged records, failed writes and deletions do not count. While
+`exhausted` is `true`, a real `triggerRun` and every `retryRun` answer **`429`**,
+which throws an `EmporixError` with `status === 429`; its `message` says when the
+limit starts again. A dry run, and a run that only deletes records, are still
+accepted. The SDK does **not** retry it — these are POSTs, and the limit resets
+at `resetsAt`, not in seconds. A run that uses up the limit part-way skips the
+rest and finishes `PARTIAL`; a run queued before the limit ran out and started
+after finishes `ABORTED`.
+
+`enabled: false` means the Import Service is switched off for the tenant: every
+other call answers `403` and no scheduled run starts. That `403` is an
+`EmporixForbiddenError` whose `body.details` holds an entry with
+`field: "importToolDisabled"` — check for it before you go looking for a missing
+scope. `getLicense` itself still answers.
+
+```ts
+import { EmporixError } from "@viu/emporix-sdk";
+
+try {
+  await client.imports.triggerRun("cfg1");
+} catch (e) {
+  if (e instanceof EmporixError && e.status === 429) {
+    const { monthlyUsage } = await client.imports.getLicense();
+    console.warn("monthly import limit used up until", monthlyUsage?.resetsAt);
+  } else throw e;
+}
+```
+
+Not verified against a live tenant.
 
 ## Pagination
 
