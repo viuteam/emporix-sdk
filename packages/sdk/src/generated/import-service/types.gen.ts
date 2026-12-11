@@ -121,7 +121,8 @@ export type ImportFile = {
      * * `PROCESSED` – read to completion. Set only once its records have been written, so a run that
      * fails part-way leaves the file importable.
      * * `FAILED` – the stream that read the file finished `FAILED`. The file could not be read
-     * (malformed CSV or XML, truncated, wrong charset), or the import failed for another reason,
+     * (malformed, truncated, in the wrong charset, or in a format other than the one the connection
+     * reads), or the import failed for another reason,
      * such as the target being unavailable. Such a file can be queued again with the content the
      * service holds, or uploaded again. Records that fail individually do not
      * put a file here: a stream that finishes with record failures still marks its file imported.
@@ -207,20 +208,37 @@ export type ImportStream = {
      * Where the stream writes. Possible values:
      *
      * * `emporix.customEntity` – instances of a custom entity type, named by `targetType`.
-     * * `emporix.product` – products, including parents and variants. `STANDALONE` streams only.
-     * * `emporix.category` – categories of the tenant's category tree. `STANDALONE` streams only.
+     * * `emporix.product` – products, including parents and variants.
+     * * `emporix.category` – categories of the tenant's category tree.
      * * `emporix.price` – prices of products.
      * * `emporix.availability` – stock of products at a site.
      * * `emporix.media` – images of products, linked by URL. The images stay where they are hosted.
      * * `emporix.categoryAssignment` – assignments of products to existing categories.
+     * * `emporix.customer` – customers.
+     * * `emporix.customerAddress` – addresses in a customer's address book.
+     * * `emporix.legalEntity` – legal entities, that is, companies and their subsidiaries.
+     * * `emporix.location` – locations of legal entities.
+     * * `emporix.contactAssignment` – assignments of customers as contacts of legal entities.
+     *
+     * The `emporix.product`, `emporix.category`, `emporix.customer`, `emporix.customerAddress`,
+     * `emporix.legalEntity`, `emporix.location`, and `emporix.contactAssignment` writers work only in
+     * `STANDALONE` and `FAN_OUT` streams.
      *
      * The price, availability, media, and category assignment writers are normally used by a `FAN_OUT`
      * stream whose parent is a product stream. The `FAN_OUT` stream supplies each product's identifier as
      * `productId`. A `STANDALONE` stream that uses them maps `productId` itself.
      *
-     * The writers other than `emporix.customEntity` are catalog writers. The Management Dashboard offers them
-     * only to tenants for which Emporix has enabled catalog targets. To have them enabled, contact Emporix
-     * support.
+     * The `emporix.customerAddress` writer refers to a customer by `customerId`. The
+     * `emporix.contactAssignment` writer refers to a customer by `customerId` and to a legal entity by
+     * `legalEntityId`. The `emporix.location` writer refers to a legal entity by `legalEntityId` and adds the
+     * location to that legal entity's locations. When the mapping leaves the field empty, a `FAN_OUT` stream
+     * supplies it from its parent stream: `customerId` from a customer stream, and `legalEntityId` for a
+     * location from a legal entity stream. The `legalEntityId` of a contact assignment is always mapped.
+     *
+     * The `emporix.product`, `emporix.category`, `emporix.price`, `emporix.availability`, `emporix.media`,
+     * and `emporix.categoryAssignment` writers are catalog writers. The `emporix.customer`,
+     * `emporix.customerAddress`, `emporix.legalEntity`, `emporix.location`, and `emporix.contactAssignment`
+     * writers are customer and Client Management writers.
      */
     targetWriter?: string;
     /**
@@ -288,6 +306,25 @@ export type ImportStream = {
      * `emporix.availability` reads `site`. These price and availability settings are fallback values with no
      * default of their own: a record that does not map the field gets the stream's value. A price needs a
      * currency and a country, and stock needs a site, from a mapping or from these settings.
+     *
+     * `emporix.customer` reads the following settings:
+     *
+     * * `matchField` – how existing customers are found: `EMAIL` (the default) or `ID`. With `EMAIL`, a
+     * customer is found by its `contactEmail`. With `ID`, a customer is found by its customer number, which
+     * is taken from the mapped `id`, or from the stream's key when `id` is not mapped.
+     * * `sendPasswordReset` – whether a new customer that is created without a password hash is sent a link
+     * to set a password. Defaults to `false`.
+     *
+     * `emporix.legalEntity` reads the following setting:
+     *
+     * * `whenParentMissing` – what happens to a subsidiary whose parent legal entity does not exist yet.
+     * With `HOLD` (the default), the subsidiary waits until its parent is written in the same run, and
+     * fails with the error code `MISSING_REFERENCE` if the parent is still missing at the end of the run.
+     * With `CREATE_THEN_LINK`, the subsidiary is created as a company at once and linked to its parent when
+     * the parent is written in the same run. This applies only when the parent is the only missing record. A
+     * subsidiary that also lists missing locations waits, as with `HOLD`. If the parent is still missing at the end of the run, the
+     * company stays unlinked and the link fails with the error code `LINK`. A company created this way is
+     * not deleted when its parent is deleted.
      */
     targetOptions?: {
         [key: string]: unknown;
@@ -330,6 +367,9 @@ export type ImportStream = {
      * * `emporix.product` and `emporix.category` – `PATCH`.
      * * `emporix.media` – `PATCH`, `REPLACE_PUT`.
      * * `emporix.price`, `emporix.availability`, and `emporix.categoryAssignment` – `REPLACE_PUT`.
+     * * `emporix.customer` and `emporix.customerAddress` – `PATCH`.
+     * * `emporix.legalEntity` – `MERGE_PUT`.
+     * * `emporix.location` and `emporix.contactAssignment` – `REPLACE_PUT`.
      */
     writeStrategy?: 'PATCH' | 'MERGE_PUT' | 'REPLACE_PUT';
     /**
@@ -431,6 +471,43 @@ export type ImportStream = {
      * (`AllowanceCharge[]`). Namespace prefixes are dropped. A record with more elements and
      * attributes than `maxColumns` allows fails alone with the error code `REJECTED_BY_SOURCE`,
      * and the rest of the file is imported.
+     * * For a file source whose connection reads JSON: `nullLiterals`, `trimValues`, `compression`, and
+     * `maxColumns`, which also apply to CSV and XML, and the following properties, which say where the
+     * records are in the file. `charset` does not apply: a JSON file is read as UTF-8, UTF-16, or
+     * UTF-32, recognised from its first bytes. A file can nest at most 200 levels deep.
+     * * `recordsPath` – the dotted path to the list whose entries are the records, written as for a
+     * JSON response from an HTTP source, for example `data.orders` for
+     * `{"data": {"orders": [{"orderId": "1001"}]}}`. A leading `$.` is ignored. A path that leads
+     * to an object reads that object as one record.
+     * * `recordsAtRoot` – `true` when the records are the file itself: a file that is a list gives one
+     * record per entry, a file that is one object gives one record, and a JSON Lines file gives one
+     * record per line. A JSON Lines file is recognised from its content and needs no setting other
+     * than this one. `recordsAtRoot` is not stored together with `recordsPath`.
+     *
+     * A stream needs either `recordsPath` or `recordsAtRoot`. The stream fails with the error code
+     * `CONFIGURATION` in the following cases:
+     *
+     * * the stream has neither property
+     * * the stream has a `recordsPath`, and the file is a list, JSON Lines, or several JSON values one
+     * after another
+     * * the path leads to a single value rather than a list or an object, or the file itself is a
+     * single value
+     * * the path matches nothing in a file that holds another list, and `message` names that list
+     *
+     * If the path matches nothing and the file holds no list, or the path leads to `null`, the file
+     * yields no records.
+     *
+     * Each record's fields are named like the fields of a JSON response from an HTTP source: nested keys
+     * by their dotted path (`customer.address.city`), lists under their name followed by `[]`
+     * (`tags[]`), and the fields of the objects in a list under the list's name followed by `[]`
+     * (`lines[].sku`). Records are JSON objects: a list whose entries, or whose first 1,000 entries, are
+     * all plain values fails the stream with the error code `CONFIGURATION`. Each of the following fails
+     * alone with the error code `REJECTED_BY_SOURCE`, and the rest of the file is imported:
+     *
+     * * an entry of the list that is not a JSON object
+     * * a JSON Lines line that is not valid JSON, is not a JSON object, holds more than one JSON value,
+     * or is longer than 16,777,216 characters
+     * * a record with more values than `maxColumns` allows
      * * For an HTTP source: `pagination`, `queryParams`, `bodyTemplate`, and `format` (`JSON` or
      * `XML`), and the following properties, which say where the records are in the response:
      * * `recordsPath` – the dotted path to the list whose entries are the records, for example
@@ -477,6 +554,35 @@ export type ImportStream = {
      * Whether to refuse to start a run when a pinned mixin's current version has moved past the pinned one, before any record is read. Opt-in, and bypassed by triggering a run with `force`.
      */
     abortOnSchemaVersionDrift?: boolean;
+    /**
+     * The source fields whose text holds JSON and is read as fields, for any source type: a CSV column, an
+     * XML element, a string field of a JSON file or an HTTP response, or a Celonis column. A field inside
+     * the objects of a list is named with the list, for example `lines[].payload`.
+     *
+     * The contents of each listed field become fields named after it, in the way a JSON file's fields
+     * are named, but `trimValues` and `nullLiterals` do not apply to them: an
+     * `attributes` column that holds `{"color": "red", "variants": [{"sku": "A-1"}]}` gives
+     * `attributes.color` and `attributes.variants[].sku`. These fields can be mapped, and any of them
+     * that holds one value rather than a list can be the key. The listed field itself is kept with its
+     * original text, and a field the record already has keeps its value over an expanded field of the
+     * same name. A blank value, `null`, or a single JSON value such as `5` or `"red"` adds no fields.
+     *
+     * Each of the following fails the record alone with the error code `REJECTED_BY_SOURCE`, and the rest
+     * of the source is imported:
+     *
+     * * a listed field that holds invalid JSON or more than one JSON value
+     * * a listed field that holds more than 10,000,000 characters or nests deeper than 200 levels
+     * * listed fields that together add more than 10,000 values to the record
+     *
+     * A row of the deletion record of a `TOMBSTONE` stream (see `deleteConfig`) that fails this way
+     * deletes nothing and fails with the same error code.
+     *
+     * This property holds the list saved with the stream's draft mappings. The list is saved and
+     * published with the mappings, an administrative operation outside this reference, and a stream
+     * update does not change it. A run uses the published list; a dry run of the draft mappings uses
+     * this one.
+     */
+    jsonColumns?: Array<string>;
     /**
      * Names of streams that must run before this one, beyond the ordering a composite parent already implies. A product stream whose `variantRole` is `VARIANT` lists here the stream of the same configuration that imports its parent products, if there is one, so that the parents are written first.
      */
@@ -631,7 +737,7 @@ export type ImportRun = {
      */
     lastRequestedAt?: string;
     /**
-     * Records read. The counters reconcile: `recordsRead` = created + updated + skipped + unresolvedParents + deleted + failed + collapsed + embedded. A client that sums only some of them will not balance.
+     * Records read. The counters reconcile: `recordsRead` = created + updated + skipped + unresolvedParents + deleted + failed + collapsed + embedded + waiting. A client that sums only some of them will not balance.
      */
     recordsRead?: number;
     /**
@@ -670,6 +776,10 @@ export type ImportRun = {
      * Child records an `EMBED` composite child handed to its parent, which the parent then wrote inside its own instance. One write of the parent covers them all, so they are never counted as created or updated (that would count each line as an instance) and never as skipped (which means "already up to date"). If the parent turned out to be unchanged, failed, or absent, these are settled onto `skipped`, `failed`, or `unresolvedParents` once the parent's pass completes.
      */
     embedded?: number;
+    /**
+     * Records that wait for a record they reference that does not exist in Emporix yet, for example a subsidiary that comes before its parent legal entity in the feed. After all streams have finished, the run tries the waiting records again in waiting passes, until a pass writes nothing more. Each record is then counted as created, updated, or failed. A record whose reference is still missing fails with the error code `MISSING_REFERENCE`. On a run that finishes `SUCCEEDED` or `PARTIAL`, `waiting` is `0`. A run that is cancelled or fails before its waiting passes drops the waiting records without writing them.
+     */
+    waiting?: number;
     /**
      * A terminal status message, typically set on failure.
      */
@@ -744,7 +854,7 @@ export type ImportRunStream = {
      */
     status?: 'RUNNING' | 'SUCCEEDED' | 'PARTIAL' | 'FAILED' | 'ABORTED' | 'CANCELLED';
     /**
-     * Records read for this stream. The counters reconcile: `recordsRead` = created + updated + skipped + unresolvedParents + deleted + failed + collapsed + embedded.
+     * Records read for this stream. The counters reconcile: `recordsRead` = created + updated + skipped + unresolvedParents + deleted + failed + collapsed + embedded + waiting.
      */
     recordsRead?: number;
     /**
@@ -783,6 +893,14 @@ export type ImportRunStream = {
      * Child records an `EMBED` composite child handed to its parent, which the parent then wrote inside its own instance. One write of the parent covers them all, so they are never counted as created or updated (that would count each line as an instance) and never as skipped (which means "already up to date"). If the parent turned out to be unchanged, failed, or absent, these are settled onto `skipped`, `failed`, or `unresolvedParents` once the parent's pass completes.
      */
     embedded?: number;
+    /**
+     * Records of this stream that wait for a record they reference that does not exist in Emporix yet, for example a subsidiary that comes before its parent legal entity in the feed. After all streams have finished, the run tries the waiting records again in waiting passes, until a pass writes nothing more. Each record is then counted as created, updated, or failed. A record whose reference is still missing fails with the error code `MISSING_REFERENCE`. On a run that finishes `SUCCEEDED` or `PARTIAL`, `waiting` is `0`. A run that is cancelled or fails before its waiting passes drops the waiting records without writing them.
+     */
+    waiting?: number;
+    /**
+     * The number of waiting passes the run made over this stream's waiting records and links at the end of the run. `0` when nothing of the stream waited. Not part of the counter reconciliation.
+     */
+    waitingPasses?: number;
     /**
      * A per-stream status message.
      *
@@ -898,9 +1016,11 @@ export type ErrorRecord = {
      * * `NO_KEY` – the record's key column was empty, so it cannot be identified.
      * * `UPSERT` – the target rejected the write.
      * * `CONFIGURATION` – something to change in the import's own configuration, not a fault: a
-     * missing base URL, refused credentials, an unknown path, a stream that names no parent, an XML
-     * records path that matches nothing while another element repeats, or an XML file that is not well-formed. For a malformed file,
-     * `message` names the file, the line, and the column.
+     * missing base URL, refused credentials, an unknown path, a stream that names no parent, an XML or
+     * JSON records path that matches nothing while the file holds other records, a JSON file stream with
+     * neither `recordsPath` nor `recordsAtRoot`, a file in a format other than the one the connection
+     * reads, or an XML or JSON file that is not well-formed. For a malformed file, `message` names the
+     * file, the line, and the column.
      * * `EXTERNAL_SYSTEM` – another system answered with an error, for example the source returning
      * 5xx or a source-side extraction failure.
      * * `MERGE`, `PATCH_EMBED` – a composite merge or an embed patch onto the parent failed.
@@ -908,11 +1028,18 @@ export type ErrorRecord = {
      * * `MARKER_DELETE`, `TOMBSTONE_DELETE`, `TOMBSTONE_NO_KEY` – a delete detected by a status
      * marker or a tombstone record could not be applied.
      * * `REJECTED_BY_SOURCE` – the source rejected a single record because of its data, for example a
-     * delimited-file row whose array has more elements than `sourceDataset.arrays.maxElements`, or an
-     * XML record with more elements and attributes than `sourceDataset.maxColumns` allows. That record is not
-     * imported, but the other records are; `message` names what exceeded the limit.
+     * delimited-file row whose array has more elements than `sourceDataset.arrays.maxElements`, an
+     * XML record with more elements and attributes than `sourceDataset.maxColumns` allows, a JSON record
+     * with more values than it allows, a JSON Lines line that cannot be read, or a field listed in
+     * `jsonColumns` that holds invalid JSON or exceeds its limits. That record is not imported, but the
+     * other records are; `message` names the line, the field, or what exceeded the limit.
      * * `FAN_OUT_REMOVE` – a `FAN_OUT` stream could not remove the objects its parent record no longer
      * lists. The next run that carries those records tries again.
+     * * `MISSING_REFERENCE` – the record references a record that does not exist and that the run did not
+     * write, for example a parent legal entity or a parent category. The record waited until the end of the
+     * run and was not written. `message` names the missing record.
+     * * `LINK` – a link between two records could not be applied, for example a location could not be added
+     * to its legal entity, or a subsidiary created as a company could not be linked to its parent. The records themselves were written. `message` gives the reason.
      * * `STREAM_ERROR` – the stream failed as a whole; the record-level detail is in `message`.
      *
      * `CONFIGURATION` and `EXTERNAL_SYSTEM` are reported as a plain sentence naming what to change.
@@ -1041,8 +1168,10 @@ export type DiagnosticPage = {
      */
     cap?: number;
     /**
-     * Whether at least one stream reached the cap. When true, these rows are a sample, and the run's
-     * own counters show the total number of affected rows.
+     * Whether at least one stream reached the cap. When true, these rows are a sample. For
+     * `UNRESOLVED_PARENT` and `REPEATED_KEY` rows, the run's own counters show the total number of affected
+     * rows. For `MISSING_REFERENCE` rows, the run errors with the error code `MISSING_REFERENCE` list every
+     * record that failed this way.
      */
     sampleTruncated?: boolean;
     /**
@@ -1052,7 +1181,7 @@ export type DiagnosticPage = {
 };
 
 /**
- * One row behind a feed-quality counter.
+ * One row behind a feed-quality counter, or one record that was not written because a record it references is missing.
  */
 export type DiagnosticRecord = {
     id?: string;
@@ -1065,8 +1194,12 @@ export type DiagnosticRecord = {
     /**
      * `UNRESOLVED_PARENT`: a child line whose parent instance did not exist when it was written.
      * `REPEATED_KEY`: a source row whose natural key this run had already imported.
+     * `MISSING_REFERENCE`: a record that was not written, or a link between records that was not applied,
+     * because a record it references does not exist and the run did not write it. A record is also counted as
+     * failed and has a run error with the code `MISSING_REFERENCE`. A link has a run error with the code
+     * `LINK`.
      */
-    kind?: 'UNRESOLVED_PARENT' | 'REPEATED_KEY';
+    kind?: 'UNRESOLVED_PARENT' | 'REPEATED_KEY' | 'MISSING_REFERENCE';
     /**
      * The record's own natural key in the source.
      */
@@ -1092,6 +1225,10 @@ export type DiagnosticRecord = {
      * `REPEATED_KEY` only. How many times this key had already been seen in this run.
      */
     occurrence?: number;
+    /**
+     * `MISSING_REFERENCE` only. The missing records the record needed, for example `legal entity 'XCO-9'`. Several missing records are separated by semicolons.
+     */
+    waitingFor?: string;
     createdAt?: string;
 };
 
@@ -1203,6 +1340,47 @@ export type ImportLicense = {
      * The number of target writes performed in parallel.
      */
     workers?: number;
+    /**
+     * The maximum number of records real runs may create or update in Emporix per calendar month (UTC), across every configuration of the tenant. `0` means no monthly limit.
+     */
+    maxEntitiesPerMonth?: number;
+    /**
+     * This calendar month's usage against `maxEntitiesPerMonth`.
+     */
+    monthlyUsage?: {
+        /**
+         * The calendar month, in the `YYYY-MM` format (UTC).
+         */
+        month?: string;
+        /**
+         * The number of records real runs created or updated this month. Records skipped as unchanged, failed writes, and deletions are not counted.
+         */
+        used?: number;
+        /**
+         * The monthly limit, the same as `maxEntitiesPerMonth`. `0` means no monthly limit.
+         */
+        limit?: number;
+        /**
+         * The number of records that can still be created or updated this month. `null` when there is no monthly limit.
+         */
+        remaining?: number | null;
+        /**
+         * The share of the limit used, in percent with one decimal place. `null` when there is no monthly limit.
+         */
+        percentUsed?: number | null;
+        /**
+         * Whether the month's limit is used up. While it is, the service rejects a real run, or a retry, with a `429 Too Many Requests` response.
+         */
+        exhausted?: boolean;
+        /**
+         * When the next month's limit starts, at 00:00 UTC on its first day.
+         */
+        resetsAt?: string;
+    };
+    /**
+     * Whether the Import Service is switched on for the tenant. When `false`, every other endpoint returns `403 Forbidden` and no scheduled run starts.
+     */
+    enabled?: boolean;
 };
 
 /**
@@ -1520,20 +1698,37 @@ export type ImportStreamWritable = {
      * Where the stream writes. Possible values:
      *
      * * `emporix.customEntity` – instances of a custom entity type, named by `targetType`.
-     * * `emporix.product` – products, including parents and variants. `STANDALONE` streams only.
-     * * `emporix.category` – categories of the tenant's category tree. `STANDALONE` streams only.
+     * * `emporix.product` – products, including parents and variants.
+     * * `emporix.category` – categories of the tenant's category tree.
      * * `emporix.price` – prices of products.
      * * `emporix.availability` – stock of products at a site.
      * * `emporix.media` – images of products, linked by URL. The images stay where they are hosted.
      * * `emporix.categoryAssignment` – assignments of products to existing categories.
+     * * `emporix.customer` – customers.
+     * * `emporix.customerAddress` – addresses in a customer's address book.
+     * * `emporix.legalEntity` – legal entities, that is, companies and their subsidiaries.
+     * * `emporix.location` – locations of legal entities.
+     * * `emporix.contactAssignment` – assignments of customers as contacts of legal entities.
+     *
+     * The `emporix.product`, `emporix.category`, `emporix.customer`, `emporix.customerAddress`,
+     * `emporix.legalEntity`, `emporix.location`, and `emporix.contactAssignment` writers work only in
+     * `STANDALONE` and `FAN_OUT` streams.
      *
      * The price, availability, media, and category assignment writers are normally used by a `FAN_OUT`
      * stream whose parent is a product stream. The `FAN_OUT` stream supplies each product's identifier as
      * `productId`. A `STANDALONE` stream that uses them maps `productId` itself.
      *
-     * The writers other than `emporix.customEntity` are catalog writers. The Management Dashboard offers them
-     * only to tenants for which Emporix has enabled catalog targets. To have them enabled, contact Emporix
-     * support.
+     * The `emporix.customerAddress` writer refers to a customer by `customerId`. The
+     * `emporix.contactAssignment` writer refers to a customer by `customerId` and to a legal entity by
+     * `legalEntityId`. The `emporix.location` writer refers to a legal entity by `legalEntityId` and adds the
+     * location to that legal entity's locations. When the mapping leaves the field empty, a `FAN_OUT` stream
+     * supplies it from its parent stream: `customerId` from a customer stream, and `legalEntityId` for a
+     * location from a legal entity stream. The `legalEntityId` of a contact assignment is always mapped.
+     *
+     * The `emporix.product`, `emporix.category`, `emporix.price`, `emporix.availability`, `emporix.media`,
+     * and `emporix.categoryAssignment` writers are catalog writers. The `emporix.customer`,
+     * `emporix.customerAddress`, `emporix.legalEntity`, `emporix.location`, and `emporix.contactAssignment`
+     * writers are customer and Client Management writers.
      */
     targetWriter?: string;
     /**
@@ -1597,6 +1792,25 @@ export type ImportStreamWritable = {
      * `emporix.availability` reads `site`. These price and availability settings are fallback values with no
      * default of their own: a record that does not map the field gets the stream's value. A price needs a
      * currency and a country, and stock needs a site, from a mapping or from these settings.
+     *
+     * `emporix.customer` reads the following settings:
+     *
+     * * `matchField` – how existing customers are found: `EMAIL` (the default) or `ID`. With `EMAIL`, a
+     * customer is found by its `contactEmail`. With `ID`, a customer is found by its customer number, which
+     * is taken from the mapped `id`, or from the stream's key when `id` is not mapped.
+     * * `sendPasswordReset` – whether a new customer that is created without a password hash is sent a link
+     * to set a password. Defaults to `false`.
+     *
+     * `emporix.legalEntity` reads the following setting:
+     *
+     * * `whenParentMissing` – what happens to a subsidiary whose parent legal entity does not exist yet.
+     * With `HOLD` (the default), the subsidiary waits until its parent is written in the same run, and
+     * fails with the error code `MISSING_REFERENCE` if the parent is still missing at the end of the run.
+     * With `CREATE_THEN_LINK`, the subsidiary is created as a company at once and linked to its parent when
+     * the parent is written in the same run. This applies only when the parent is the only missing record. A
+     * subsidiary that also lists missing locations waits, as with `HOLD`. If the parent is still missing at the end of the run, the
+     * company stays unlinked and the link fails with the error code `LINK`. A company created this way is
+     * not deleted when its parent is deleted.
      */
     targetOptions?: {
         [key: string]: unknown;
@@ -1639,6 +1853,9 @@ export type ImportStreamWritable = {
      * * `emporix.product` and `emporix.category` – `PATCH`.
      * * `emporix.media` – `PATCH`, `REPLACE_PUT`.
      * * `emporix.price`, `emporix.availability`, and `emporix.categoryAssignment` – `REPLACE_PUT`.
+     * * `emporix.customer` and `emporix.customerAddress` – `PATCH`.
+     * * `emporix.legalEntity` – `MERGE_PUT`.
+     * * `emporix.location` and `emporix.contactAssignment` – `REPLACE_PUT`.
      */
     writeStrategy?: 'PATCH' | 'MERGE_PUT' | 'REPLACE_PUT';
     /**
@@ -1740,6 +1957,43 @@ export type ImportStreamWritable = {
      * (`AllowanceCharge[]`). Namespace prefixes are dropped. A record with more elements and
      * attributes than `maxColumns` allows fails alone with the error code `REJECTED_BY_SOURCE`,
      * and the rest of the file is imported.
+     * * For a file source whose connection reads JSON: `nullLiterals`, `trimValues`, `compression`, and
+     * `maxColumns`, which also apply to CSV and XML, and the following properties, which say where the
+     * records are in the file. `charset` does not apply: a JSON file is read as UTF-8, UTF-16, or
+     * UTF-32, recognised from its first bytes. A file can nest at most 200 levels deep.
+     * * `recordsPath` – the dotted path to the list whose entries are the records, written as for a
+     * JSON response from an HTTP source, for example `data.orders` for
+     * `{"data": {"orders": [{"orderId": "1001"}]}}`. A leading `$.` is ignored. A path that leads
+     * to an object reads that object as one record.
+     * * `recordsAtRoot` – `true` when the records are the file itself: a file that is a list gives one
+     * record per entry, a file that is one object gives one record, and a JSON Lines file gives one
+     * record per line. A JSON Lines file is recognised from its content and needs no setting other
+     * than this one. `recordsAtRoot` is not stored together with `recordsPath`.
+     *
+     * A stream needs either `recordsPath` or `recordsAtRoot`. The stream fails with the error code
+     * `CONFIGURATION` in the following cases:
+     *
+     * * the stream has neither property
+     * * the stream has a `recordsPath`, and the file is a list, JSON Lines, or several JSON values one
+     * after another
+     * * the path leads to a single value rather than a list or an object, or the file itself is a
+     * single value
+     * * the path matches nothing in a file that holds another list, and `message` names that list
+     *
+     * If the path matches nothing and the file holds no list, or the path leads to `null`, the file
+     * yields no records.
+     *
+     * Each record's fields are named like the fields of a JSON response from an HTTP source: nested keys
+     * by their dotted path (`customer.address.city`), lists under their name followed by `[]`
+     * (`tags[]`), and the fields of the objects in a list under the list's name followed by `[]`
+     * (`lines[].sku`). Records are JSON objects: a list whose entries, or whose first 1,000 entries, are
+     * all plain values fails the stream with the error code `CONFIGURATION`. Each of the following fails
+     * alone with the error code `REJECTED_BY_SOURCE`, and the rest of the file is imported:
+     *
+     * * an entry of the list that is not a JSON object
+     * * a JSON Lines line that is not valid JSON, is not a JSON object, holds more than one JSON value,
+     * or is longer than 16,777,216 characters
+     * * a record with more values than `maxColumns` allows
      * * For an HTTP source: `pagination`, `queryParams`, `bodyTemplate`, and `format` (`JSON` or
      * `XML`), and the following properties, which say where the records are in the response:
      * * `recordsPath` – the dotted path to the list whose entries are the records, for example
@@ -1783,6 +2037,35 @@ export type ImportStreamWritable = {
      */
     abortOnSchemaVersionDrift?: boolean;
     /**
+     * The source fields whose text holds JSON and is read as fields, for any source type: a CSV column, an
+     * XML element, a string field of a JSON file or an HTTP response, or a Celonis column. A field inside
+     * the objects of a list is named with the list, for example `lines[].payload`.
+     *
+     * The contents of each listed field become fields named after it, in the way a JSON file's fields
+     * are named, but `trimValues` and `nullLiterals` do not apply to them: an
+     * `attributes` column that holds `{"color": "red", "variants": [{"sku": "A-1"}]}` gives
+     * `attributes.color` and `attributes.variants[].sku`. These fields can be mapped, and any of them
+     * that holds one value rather than a list can be the key. The listed field itself is kept with its
+     * original text, and a field the record already has keeps its value over an expanded field of the
+     * same name. A blank value, `null`, or a single JSON value such as `5` or `"red"` adds no fields.
+     *
+     * Each of the following fails the record alone with the error code `REJECTED_BY_SOURCE`, and the rest
+     * of the source is imported:
+     *
+     * * a listed field that holds invalid JSON or more than one JSON value
+     * * a listed field that holds more than 10,000,000 characters or nests deeper than 200 levels
+     * * listed fields that together add more than 10,000 values to the record
+     *
+     * A row of the deletion record of a `TOMBSTONE` stream (see `deleteConfig`) that fails this way
+     * deletes nothing and fails with the same error code.
+     *
+     * This property holds the list saved with the stream's draft mappings. The list is saved and
+     * published with the mappings, an administrative operation outside this reference, and a stream
+     * update does not change it. A run uses the published list; a dry run of the draft mappings uses
+     * this one.
+     */
+    jsonColumns?: Array<string>;
+    /**
      * Names of streams that must run before this one, beyond the ordering a composite parent already implies. A product stream whose `variantRole` is `VARIANT` lists here the stream of the same configuration that imports its parent products, if there is one, so that the parents are written first.
      */
     dependsOn?: Array<string>;
@@ -1802,7 +2085,7 @@ export type TraitDiagnosticsStreamId = string;
 /**
  * Restrict the rows to this kind.
  */
-export type TraitDiagnosticsKind = 'UNRESOLVED_PARENT' | 'REPEATED_KEY';
+export type TraitDiagnosticsKind = 'UNRESOLVED_PARENT' | 'REPEATED_KEY' | 'MISSING_REFERENCE';
 
 /**
  * The tenant you want to access.
@@ -1866,7 +2149,7 @@ export type GetImporttoolListConfigsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -1933,7 +2216,7 @@ export type GetImporttoolGetConfigErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2004,7 +2287,7 @@ export type GetImporttoolListStreamsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2071,7 +2354,7 @@ export type GetImporttoolGetStreamErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2150,7 +2433,7 @@ export type GetImporttoolStreamFilesErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2230,7 +2513,7 @@ export type PostImporttoolStreamFilesErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2313,7 +2596,7 @@ export type GetImporttoolStreamFileLimitsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2391,7 +2674,7 @@ export type PutImporttoolStreamFileOrderErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2470,7 +2753,7 @@ export type DeleteImporttoolStreamFileErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2549,7 +2832,7 @@ export type PostImporttoolStreamFileRequeueErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2624,7 +2907,7 @@ export type DeleteScheduleErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2691,7 +2974,7 @@ export type GetImporttoolGetScheduleErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2766,7 +3049,7 @@ export type PutImporttoolScheduleJobErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2837,7 +3120,7 @@ export type GetImporttoolStreamOrderErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -2917,7 +3200,7 @@ export type GetImporttoolListRunsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3031,7 +3314,7 @@ export type PostImporttoolTriggerRunErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3042,6 +3325,10 @@ export type PostImporttoolTriggerRunErrors = {
      * The request conflicts with the current state of the resource.
      */
     409: ErrorMessage;
+    /**
+     * The tenant has used up this month's import limit (`maxEntitiesPerMonth`). The `message` says when the limit starts again, and the `details` entry names the exceeded limit. For trigger requests, a dry run is still accepted.
+     */
+    429: ErrorMessage;
     /**
      * An unexpected error occurred in the service. The body is the framework's default error body, not the error schema of the other responses.
      */
@@ -3106,7 +3393,7 @@ export type GetImporttoolGetRunErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3177,7 +3464,7 @@ export type GetImporttoolStreamRunEventsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3249,7 +3536,7 @@ export type PostImporttoolCancelRunErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3333,7 +3620,7 @@ export type GetImporttoolListRunErrorsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3391,7 +3678,7 @@ export type GetImporttoolListRunDiagnosticsData = {
         /**
          * Restrict the rows to this kind.
          */
-        kind?: 'UNRESOLVED_PARENT' | 'REPEATED_KEY';
+        kind?: 'UNRESOLVED_PARENT' | 'REPEATED_KEY' | 'MISSING_REFERENCE';
         /**
          * Maximum number of rows to return. Defaults differ between the JSON and CSV operations.
          */
@@ -3413,7 +3700,7 @@ export type GetImporttoolListRunDiagnosticsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3471,7 +3758,7 @@ export type GetImporttoolDownloadRunDiagnosticsCsvData = {
         /**
          * Restrict the rows to this kind.
          */
-        kind?: 'UNRESOLVED_PARENT' | 'REPEATED_KEY';
+        kind?: 'UNRESOLVED_PARENT' | 'REPEATED_KEY' | 'MISSING_REFERENCE';
         /**
          * Maximum number of rows to include. Defaults differ between the JSON and CSV operations.
          */
@@ -3493,7 +3780,7 @@ export type GetImporttoolDownloadRunDiagnosticsCsvErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3556,7 +3843,7 @@ export type GetImporttoolListDataTypesErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3650,7 +3937,7 @@ export type GetImporttoolSearchDataRecordsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3744,7 +4031,7 @@ export type GetImporttoolSearchStreamRecordsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3840,7 +4127,7 @@ export type GetImporttoolStatsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3907,7 +4194,7 @@ export type GetImporttoolListJobGroupsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -3970,7 +4257,7 @@ export type GetImporttoolHealthThresholdsErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -4033,7 +4320,7 @@ export type GetImporttoolLicenseErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -4100,7 +4387,7 @@ export type PostImporttoolRetryRunErrors = {
         };
     };
     /**
-     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint.
+     * Given authorization scopes are not sufficient and do not match scopes required by the endpoint, or the Import Service is switched off for the tenant. In the second case, the `details` entry has the `field` `importToolDisabled`.
      */
     403: ErrorMessage;
     /**
@@ -4111,6 +4398,10 @@ export type PostImporttoolRetryRunErrors = {
      * The request conflicts with the current state of the resource.
      */
     409: ErrorMessage;
+    /**
+     * The tenant has used up this month's import limit (`maxEntitiesPerMonth`). The `message` says when the limit starts again, and the `details` entry names the exceeded limit. For trigger requests, a dry run is still accepted.
+     */
+    429: ErrorMessage;
     /**
      * An unexpected error occurred in the service. The body is the framework's default error body, not the error schema of the other responses.
      */
