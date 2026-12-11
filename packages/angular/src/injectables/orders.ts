@@ -6,6 +6,7 @@ import type {
 } from "@tanstack/angular-query-experimental";
 import {
   EmporixError,
+  type CartItemsBatchResponse,
   type EmporixClient,
   type EmporixStorage,
   type Order,
@@ -171,13 +172,19 @@ export function injectSalesOrder(
   );
 }
 
+/** Most items `POST /carts/{id}/itemsBatch` accepts in one request. */
+const REORDER_BATCH_SIZE = 200;
+
 /** What a reorder did. Partial success is the normal case, not an error. */
 export interface ReorderResult {
   /** Batch entries Emporix accepted. */
   added: number;
   /** Order entries with no usable price row, so not re-addable at all. */
   skipped: number;
-  /** One per rejected batch entry, carrying its status and message. */
+  /**
+   * One per rejected batch entry, carrying its status and message — plus one
+   * per later batch that failed outright, naming its entry range.
+   */
   errors: Error[];
 }
 
@@ -297,20 +304,42 @@ export function injectOrderMutations(): EmporixOrderMutations {
           );
         }
 
-        const res = await client.carts.addItemsBatch(cartId, body as never, ctx);
+        // The batch endpoint takes at most 200 items per request, so a larger
+        // order goes out in consecutive batches. Entry indexes are offset to
+        // where the line sits in the whole body. Once a batch has landed the
+        // cart has changed, so a later batch failing outright is reported, not
+        // thrown — throwing would hide `added` and skip the invalidation.
         let added = 0;
         const errors: Error[] = [];
-        for (const entry of res) {
-          if (entry.status >= 200 && entry.status < 300) {
-            added += 1;
-          } else {
+        for (let offset = 0; offset < body.length; offset += REORDER_BATCH_SIZE) {
+          const batch = body.slice(offset, offset + REORDER_BATCH_SIZE);
+          let res: CartItemsBatchResponse;
+          try {
+            res = await client.carts.addItemsBatch(cartId, batch as never, ctx);
+          } catch (e) {
+            if (offset === 0) throw e;
             errors.push(
               new Error(
-                `addItemsBatch entry ${entry.index ?? "?"}: status=${entry.status}${
-                  entry.errorMessage !== undefined ? ` ${entry.errorMessage}` : ""
+                `addItemsBatch entries ${offset}-${offset + batch.length - 1}: ${
+                  e instanceof Error ? e.message : String(e)
                 }`,
+                { cause: e },
               ),
             );
+            continue;
+          }
+          for (const entry of res) {
+            if (entry.status >= 200 && entry.status < 300) {
+              added += 1;
+            } else {
+              errors.push(
+                new Error(
+                  `addItemsBatch entry ${entry.index !== undefined ? offset + entry.index : "?"}: status=${entry.status}${
+                    entry.errorMessage !== undefined ? ` ${entry.errorMessage}` : ""
+                  }`,
+                ),
+              );
+            }
           }
         }
         return { added, skipped, errors };

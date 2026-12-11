@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
-import { auth, type Order } from "@viu/emporix-sdk";
+import { auth, type CartItemsBatchResponse, type Order } from "@viu/emporix-sdk";
 import { useEmporix } from "../provider";
 import { emporixKey } from "./internal/query-keys";
 
@@ -7,6 +7,9 @@ export interface UseReorderVars {
   orderId: string;
   saasToken?: string;
 }
+
+/** Most items `POST /carts/{id}/itemsBatch` accepts in one request. */
+const REORDER_BATCH_SIZE = 200;
 
 export interface UseReorderResult {
   added: number;
@@ -19,9 +22,13 @@ export interface UseReorderResult {
  * `errors[]` instead of throwing; partial-success result shape stays
  * `{ added, errors }`.
  *
- * Emporix's batch endpoint caps at 200 items per request. Orders with more
- * line-items are not supported here — extend with chunking if a real use
- * case appears.
+ * Emporix's batch endpoint caps at 200 items per request, so a larger order
+ * goes out in consecutive batches of up to 200, in order. A per-entry error
+ * carries the index the line would have had in a single unbatched call. A
+ * batch that fails outright after an earlier one landed is reported in
+ * `errors[]` rather than thrown — the cart already holds the earlier lines, and
+ * throwing would hide `added` and skip the cart invalidation. A failure of the
+ * first batch still throws: nothing was added.
  */
 export function useReorder(): UseMutationResult<UseReorderResult, unknown, UseReorderVars> {
   const { client, storage } = useEmporix();
@@ -72,18 +79,33 @@ export function useReorder(): UseMutationResult<UseReorderResult, unknown, UseRe
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
       if (batchBody.length === 0) return { added: 0, errors: [] };
-      const res = await client.carts.addItemsBatch(cartId, batchBody as never, ctx);
       let added = 0;
       const errors: unknown[] = [];
-      for (const entry of res) {
-        if (entry.status >= 200 && entry.status < 300) {
-          added += 1;
-        } else {
+      for (let offset = 0; offset < batchBody.length; offset += REORDER_BATCH_SIZE) {
+        const batch = batchBody.slice(offset, offset + REORDER_BATCH_SIZE);
+        let res: CartItemsBatchResponse;
+        try {
+          res = await client.carts.addItemsBatch(cartId, batch as never, ctx);
+        } catch (err) {
+          if (offset === 0) throw err;
           errors.push(
             new Error(
-              `addItemsBatch entry ${entry.index ?? "?"}: status=${entry.status}${entry.errorMessage ? " " + entry.errorMessage : ""}`,
+              `addItemsBatch entries ${offset}-${offset + batch.length - 1}: ${err instanceof Error ? err.message : String(err)}`,
+              { cause: err },
             ),
           );
+          continue;
+        }
+        for (const entry of res) {
+          if (entry.status >= 200 && entry.status < 300) {
+            added += 1;
+          } else {
+            errors.push(
+              new Error(
+                `addItemsBatch entry ${entry.index !== undefined ? offset + entry.index : "?"}: status=${entry.status}${entry.errorMessage ? " " + entry.errorMessage : ""}`,
+              ),
+            );
+          }
         }
       }
       return { added, errors };
