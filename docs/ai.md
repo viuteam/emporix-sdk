@@ -65,6 +65,29 @@ const found = await client.ai.searchAgents({ q: "support" });
 await client.ai.deleteAgent("support-bot", undefined, { force: true });
 ```
 
+### `llmConfig.additionalParams` is checked per provider
+
+Since the spec vendored on 2026-12-11, the service checks the **top-level** keys
+of `llmConfig.additionalParams` against a per-provider allowlist and answers
+`400` (an `EmporixValidationError`) for any other key; the error details name
+the field, the rejected keys and the accepted ones. Keys nested inside an
+accepted key (`thinking`, `thinking_config`, `reasoning`) are passed through
+unchecked.
+
+| `provider` | Accepted top-level keys |
+|---|---|
+| `openai`, `emporix_openai` | `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `frequency_penalty`, `presence_penalty`, `seed`, `stop`, `logit_bias`, `logprobs`, `top_logprobs`, `reasoning`, `reasoning_effort`, `verbosity`, `truncation`, `store`, `include`, `service_tier` |
+| `anthropic` | `temperature`, `top_p`, `top_k`, `max_tokens`, `stop_sequences`, `thinking`, `effort`, `betas`, `inference_geo` |
+| `google` | `temperature`, `top_p`, `top_k`, `max_output_tokens`, `max_tokens`, `frequency_penalty`, `presence_penalty`, `seed`, `stop`, `safety_settings`, `thinking_budget`, `thinking_level`, `thinking_config`, `include_thoughts`, `media_resolution` |
+| `self_hosted_ollama`, `self_hosted_vllm` | any key |
+
+**The trap is an existing agent.** An agent saved before the allowlist can still
+hold keys its provider does not accept; `getAgent` returns them and the agent
+runs with them ignored. Feed that `llmConfig` back into `upsertAgent` unchanged
+and the update answers `400` — remove those keys from `additionalParams` in the
+same request. The SDK does not filter them for you. Not verified against a live
+tenant.
+
 ## Agentic chat
 
 Both chat endpoints **return arrays** — the SDK preserves them verbatim.

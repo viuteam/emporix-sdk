@@ -3,7 +3,7 @@ import { setupServer } from "msw/node";
 import { http, HttpResponse } from "msw";
 import { EmporixClient } from "../src/client";
 import { iterateAll } from "../src/core/context";
-import { EmporixForbiddenError } from "../src/core/errors";
+import { EmporixForbiddenError, EmporixInsufficientScopeError } from "../src/core/errors";
 import type { ImportRunEvent } from "../src/services/imports";
 
 const TENANT = "acme";
@@ -398,6 +398,27 @@ describe("ImportService runs", () => {
     expect(seen).toEqual(["?kind=UNRESOLVED_PARENT&limit=10", ""]);
   });
 
+  it("listRunDiagnostics filters by MISSING_REFERENCE and returns waitingFor", async () => {
+    let search = "";
+    const row = {
+      runId: "run1",
+      streamName: "Companies",
+      kind: "MISSING_REFERENCE",
+      naturalKey: "ID:XCO-9-SUB1",
+      targetType: "LEGAL_ENTITY",
+      waitingFor: "legal entity 'XCO-9'",
+    };
+    server.use(
+      http.get(`${BASE}/runs/run1/diagnostics`, ({ request }) => {
+        search = new URL(request.url).search;
+        return HttpResponse.json({ rows: [row], returned: 1, recorded: 1, sampleTruncated: false });
+      }),
+    );
+    const res = await sdk().imports.listRunDiagnostics("run1", { kind: "MISSING_REFERENCE" });
+    expect(search).toBe("?kind=MISSING_REFERENCE");
+    expect(res.rows?.[0]?.waitingFor).toBe("legal entity 'XCO-9'");
+  });
+
   it("downloadRunDiagnosticsCsv resolves to the CSV text, comment lines included", async () => {
     let search = "";
     const csv = '# sampleTruncated=false\n"runId","kind","naturalKey"\n"run1","REPEATED_KEY","SKU-1"\n';
@@ -658,14 +679,73 @@ describe("ImportService analytics and retry", () => {
     expect(res).toEqual({ degradedErrorRate: 0.05, failingErrorRate: 0.2 });
   });
 
-  it("getLicense GETs the license path", async () => {
-    server.use(
-      http.get(`${BASE}/license`, () =>
-        HttpResponse.json({ maxRecordsPerMonth: 100000, recordsUsed: 4200 }),
-      ),
-    );
+  it("getLicense GETs the license path with the monthly usage and the enabled flag", async () => {
+    const license = {
+      maxRecordsPerEntity: 50000,
+      maxConcurrentImports: 2,
+      maxEntitiesPerMonth: 1000000,
+      monthlyUsage: {
+        month: "2026-12",
+        used: 412000,
+        limit: 1000000,
+        remaining: 588000,
+        percentUsed: 41.2,
+        exhausted: false,
+        resetsAt: "2027-01-01T00:00:00Z",
+      },
+      enabled: true,
+    };
+    server.use(http.get(`${BASE}/license`, () => HttpResponse.json(license)));
     const res = await sdk().imports.getLicense();
-    expect(res).toEqual({ maxRecordsPerMonth: 100000, recordsUsed: 4200 });
+    expect(res).toEqual(license);
+    expect(res.monthlyUsage?.exhausted).toBe(false);
+    expect(res.enabled).toBe(true);
+  });
+
+  /**
+   * The monthly limit resets at the start of the next month, so retrying a
+   * `429` within seconds can never succeed. Both POSTs must surface it once.
+   */
+  it("triggerRun and retryRun surface the monthly-limit 429 once, with its body", async () => {
+    const body = {
+      resourceId: "maxEntitiesPerMonth",
+      status: "Too Many Requests",
+      code: 429,
+      message: "This tenant has used its monthly import limit.",
+      details: [{ message: "Limit exceeded: maxEntitiesPerMonth", field: "limit" }],
+    };
+    let calls = 0;
+    server.use(
+      http.post(`${BASE}/configs/cfg1/runs`, () => {
+        calls += 1;
+        return HttpResponse.json(body, { status: 429 });
+      }),
+      http.post(`${BASE}/runs/run1/retry`, () => {
+        calls += 1;
+        return HttpResponse.json(body, { status: 429 });
+      }),
+    );
+    await expect(sdk().imports.triggerRun("cfg1")).rejects.toMatchObject({ status: 429, body });
+    await expect(sdk().imports.retryRun("run1")).rejects.toMatchObject({ status: 429, body });
+    expect(calls).toBe(2);
+  });
+
+  /**
+   * A switched-off tenant answers `403` too. It must stay distinguishable from
+   * a missing scope: a plain forbidden error, with the body kept for the caller.
+   */
+  it("a switched-off Import Service surfaces as a 403 with importToolDisabled", async () => {
+    const body = {
+      status: "Forbidden",
+      code: 403,
+      message: "The Import Tool is not enabled for this tenant.",
+      details: [{ message: "The Import Tool is switched off for this tenant.", field: "importToolDisabled" }],
+    };
+    server.use(http.get(`${BASE}/configs`, () => HttpResponse.json(body, { status: 403 })));
+    const err = await sdk().imports.listConfigs().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EmporixForbiddenError);
+    expect(err).not.toBeInstanceOf(EmporixInsufficientScopeError);
+    expect((err as EmporixForbiddenError).body).toEqual(body);
   });
 
   /**
