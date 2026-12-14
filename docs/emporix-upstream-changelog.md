@@ -5,6 +5,68 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-11 — import-service: JSON files, monthly limit, customer targets, waiting records; ai-service: `additionalParams` allowlist
+
+Vendored by the daily sync in viuteam/emporix-sdk#502 (ai-service,
+import-service). **0 new endpoints, 0 removed, 0 newly deprecated**, measured by
+mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): import-service
+30/30, ai-service 57/57. The only uncovered operations are the documented
+exclusions. No new query parameters on any operation.
+
+Upstream: four Import Service entries dated 2026-12-11 on
+<https://developer.emporix.io/changelog> («JSON files and JSON in source
+fields», «monthly import limit and switched-off tenants», «customer and client
+management targets», «records that wait for their references»).
+
+### Facade changes
+
+None in code. JSDoc on `ImportService` corrected where it had become wrong:
+`triggerRun` said «no `429` any more», `listRunDiagnostics` said no row is a
+failure, `uploadStreamFile` said CSV only. Tests now pin the `429` (surfaced
+once, not retried) and the switched-off `403` (a plain `EmporixForbiddenError`,
+not an `EmporixInsufficientScopeError`).
+
+### Fields
+
+Nothing to build. The facade types alias the generated ones, so these arrived
+with the sync:
+
+| Where | Field | Note |
+|---|---|---|
+| import-service: `ImportLicense` | `maxEntitiesPerMonth`, `monthlyUsage`, `enabled` | `monthlyUsage` carries `month`, `used`, `limit`, `remaining`, `percentUsed`, `exhausted`, `resetsAt`; `remaining`/`percentUsed` are `null` without a limit |
+| import-service: run and run stream | `waiting` | part of the counter reconciliation; `0` on a run that finished `SUCCEEDED` or `PARTIAL` |
+| import-service: run stream | `waitingPasses` | not part of the reconciliation |
+| import-service: stream | `jsonColumns` | draft-mapping property; saved and published with the mappings, not by a stream update |
+| import-service: `ImportDiagnosticRecord` | `waitingFor` | `MISSING_REFERENCE` rows only |
+| import-service: `ImportDiagnosticKind` | `MISSING_REFERENCE` | new enum value, also accepted as the `kind` filter |
+
+### Behaviour
+
+- **import-service: monthly limit.** Once `maxEntitiesPerMonth` is used up, a
+  real `triggerRun` and every `retryRun` answer `429`. Dry runs and delete-only
+  runs are still accepted. A run that hits the limit part-way finishes
+  `PARTIAL`; one queued before and started after finishes `ABORTED`. The SDK
+  does not retry it (POST). [import.md](./import.md#monthly-limit-and-a-switched-off-tenant)
+- **import-service: switched-off tenant.** `enabled: false` on `getLicense`;
+  every other call answers `403` with a `details` entry `field:
+  "importToolDisabled"`.
+- **import-service: JSON files** (one document or JSON Lines) and `jsonColumns`
+  for JSON text inside any source field. The upload does not check the format;
+  the run fails with `CONFIGURATION` instead. [import.md](./import.md#json-files)
+- **import-service: new writers** `emporix.customer`, `emporix.customerAddress`,
+  `emporix.legalEntity`, `emporix.location`, `emporix.contactAssignment`;
+  product and category writers now also work in `FAN_OUT` streams.
+- **import-service: waiting records.** Records referencing a not-yet-written
+  record wait and are retried in end-of-run waiting passes; those still missing
+  fail with the new error code `MISSING_REFERENCE`, unapplied links with `LINK`.
+- **ai-service:** top-level keys of `llmConfig.additionalParams` are checked
+  against a per-provider allowlist; any other key answers `400`. A stored agent
+  with such keys still runs (keys ignored), but an update that keeps them
+  answers `400`. [ai.md](./ai.md#llmconfigadditionalparams-is-checked-per-provider)
+
+All of the above is unverified against a live tenant.
+
 ## 2026-12-09 — order-v2 transitions, search `queries`, schema restructuring in 13 specs
 
 Vendored by the daily sync in viuteam/emporix-sdk#499 (ai-service, configuration,

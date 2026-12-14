@@ -54,11 +54,15 @@ export type ImportSchedule = Schedule;
  *
  * **The counters add up** (since 2026-10-28), on the run and on each stream:
  * `recordsRead` = `created` + `updated` + `skipped` + `unresolvedParents` +
- * `deleted` + `failed` + `collapsed` + `embedded`. A sum over only some of them
- * will not balance. `collapsed` counts source rows that repeated a key within
- * one batch and were merged before the write; `embedded` counts child records
- * an `EMBED` child handed to its parent, which wrote them inside its own
- * instance.
+ * `deleted` + `failed` + `collapsed` + `embedded` + `waiting`. A sum over only
+ * some of them will not balance. `collapsed` counts source rows that repeated a
+ * key within one batch and were merged before the write; `embedded` counts
+ * child records an `EMBED` child handed to its parent, which wrote them inside
+ * its own instance. `waiting` (since 2026-12-11) counts records waiting for a
+ * record they reference that does not exist yet; the run retries them in
+ * waiting passes at the end, so it is `0` once a run finishes `SUCCEEDED` or
+ * `PARTIAL`, and a record whose reference is still missing then fails with
+ * `MISSING_REFERENCE`.
  *
  * Two counters describe the **source feed** rather than the import: a run can
  * report `SUCCEEDED` while `duplicateKeys` (source rows repeating a key already
@@ -159,12 +163,23 @@ export type ImportFileUploadLimits = GetImporttoolStreamFileLimitsResponse;
  * The rows behind a run's feed-quality counters. **A capped sample, not the
  * whole set**: `recorded` is how many rows were stored and `sampleTruncated`
  * says whether a stream hit the cap. The run's own `duplicateKeys` /
- * `unresolvedParents` are the true totals — `rows.length` is not.
+ * `unresolvedParents` are the true totals — `rows.length` is not. For
+ * `MISSING_REFERENCE` rows, the run errors with that error code are the full
+ * list.
  */
 export type ImportRunDiagnostics = DiagnosticPage;
-/** One diagnostic row: the record's natural key, its parent-linking field and value, and how many lines wait on it. */
+/**
+ * One diagnostic row: the record's natural key, its parent-linking field and
+ * value, and how many lines wait on it. A `MISSING_REFERENCE` row names the
+ * missing records in `waitingFor` instead.
+ */
 export type ImportDiagnosticRecord = DiagnosticRecord;
-/** Which counter a diagnostic row belongs to: `REPEATED_KEY` (`duplicateKeys`) or `UNRESOLVED_PARENT` (`unresolvedParents`). */
+/**
+ * What a diagnostic row describes: `REPEATED_KEY` (`duplicateKeys`) and
+ * `UNRESOLVED_PARENT` (`unresolvedParents`) are feed-quality rows, not
+ * failures; `MISSING_REFERENCE` (since 2026-12-11) is a record or link that
+ * failed because a record it references is missing.
+ */
 export type ImportDiagnosticKind = TraitDiagnosticsKind;
 /** Filters for `listRunDiagnostics` / `downloadRunDiagnosticsCsv`: `{ streamId?, kind?, limit? }`. */
 export type ImportRunDiagnosticsQuery = NonNullable<GetImporttoolListRunDiagnosticsData["query"]>;
@@ -268,5 +283,9 @@ export type ImportJobGroup = GenJobGroup;
  */
 export type ImportHealthThresholds = HealthSettings;
 
-/** The tenant's import limits and current consumption. */
+/**
+ * The tenant's import limits, this calendar month's usage (`monthlyUsage`,
+ * against `maxEntitiesPerMonth`), and whether the Import Service is `enabled`
+ * for the tenant.
+ */
 export type ImportLicense = GenImportLicense;

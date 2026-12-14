@@ -297,9 +297,16 @@ export class ImportService {
    *
    * **The run comes back `QUEUED`, not `RUNNING`.** It starts when a worker is
    * free, usually within moments, or after one of the tenant's runs finishes when
-   * `maxConcurrentImports` are already executing — no `429` any more. A
-   * configuration holds at most one executing and one queued run: while it has a
-   * run `QUEUED`, `RUNNING` or `RESUMABLE`, this call answers `409`.
+   * `maxConcurrentImports` are already executing — that limit queues, it does not
+   * reject. A configuration holds at most one executing and one queued run: while
+   * it has a run `QUEUED`, `RUNNING` or `RESUMABLE`, this call answers `409`.
+   *
+   * **The monthly limit does reject** (since 2026-12-11). Once the tenant has
+   * used up `maxEntitiesPerMonth` (see {@link getLicense}), a real run answers
+   * `429` and throws an `EmporixError` with `status: 429`, whose `message` says
+   * when the limit starts again. It is not retried: the limit resets at the start
+   * of the next calendar month (UTC), not in seconds. A dry run, and a run whose
+   * streams only delete records, are still accepted.
    *
    * A dry run can also hand back what it *would* have written: pass
    * `sampleSize` (1–100, default 25) and read the run's `dryRunSample`. Set
@@ -454,6 +461,15 @@ export class ImportService {
    * lines with no parent to attach to (`"UNRESOLVED_PARENT"`, counted as
    * `unresolvedParents`). Neither is a failure, which is why these rows are not
    * in {@link listRunErrors}.
+   *
+   * The third kind, `"MISSING_REFERENCE"` (since 2026-12-11), **is** a failure:
+   * a record that was not written, or a link that was not applied, because a
+   * record it references does not exist and the run did not write it.
+   * `waitingFor` names the missing records. Such a record is counted in `failed`
+   * and also appears in {@link listRunErrors} with the error code
+   * `MISSING_REFERENCE`; a link is not counted and appears with the code `LINK`.
+   * To count these failures, count those run errors — `failed` also counts
+   * other failures.
    *
    * **A capped sample** — see {@link ImportRunDiagnostics} before reading
    * `rows.length` as the size of the problem. `limit` defaults to 500 here
@@ -618,6 +634,18 @@ export class ImportService {
    * caps executing runs only: a run beyond it waits `QUEUED` instead of being
    * rejected.
    *
+   * `maxEntitiesPerMonth` (since 2026-12-11) caps the records real runs create
+   * or update per calendar month (UTC), across every configuration; `0` means no
+   * limit. `monthlyUsage` reports the month's `used`, `remaining` and
+   * `percentUsed` (both `null` without a limit), `exhausted`, and `resetsAt`.
+   * While `exhausted` is `true`, {@link triggerRun} and {@link retryRun} answer
+   * `429`.
+   *
+   * `enabled: false` means the Import Service is switched off for the tenant:
+   * every other call answers `403` with a `details` entry whose `field` is
+   * `importToolDisabled`, and no scheduled run starts. This call still answers,
+   * so a client can tell that `403` apart from a missing scope.
+   *
    * **Preview upstream**: the contract may change without a major bump.
    */
   async getLicense(auth: AuthContext = SERVICE): Promise<ImportLicense> {
@@ -636,7 +664,9 @@ export class ImportService {
    * {@link streamRun} exactly as you would a triggered run. Like one, it comes
    * back `QUEUED`, answers `409` while the configuration has a run `QUEUED`,
    * `RUNNING` or `RESUMABLE`, runs the published mappings and can finish
-   * `ABORTED`. A run that does not exist answers `404`.
+   * `ABORTED`. A run that does not exist answers `404`. Once the tenant has used
+   * up this month's `maxEntitiesPerMonth`, it answers `429`, as a real
+   * {@link triggerRun} does.
    *
    * Not retried on a 5xx, for the same reason {@link triggerRun} is not: a POST
    * that timed out may already have queued the retry.
@@ -675,9 +705,14 @@ export class ImportService {
   }
 
   /**
-   * Queue a delimited file (CSV or one of its variants) for a file-based
-   * stream's next run. Nothing is imported by this call — trigger a run for
-   * that.
+   * Queue a file — CSV (or one of its variants), XML, or JSON (one document, or
+   * JSON Lines; JSON since 2026-12-11) — for a file-based stream's next run,
+   * optionally compressed as `.gz` or `.zip`. Nothing is imported by this call —
+   * trigger a run for that.
+   *
+   * The file must be in the format of the stream's connection, and the upload
+   * does **not** check that: a file in another format is accepted here, and the
+   * run that reads it fails the stream with the error code `CONFIGURATION`.
    *
    * `fileName` is required: the service displays it and infers the compression
    * from it, and a bare `Blob` would otherwise arrive named «blob».
