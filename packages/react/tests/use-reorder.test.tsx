@@ -34,6 +34,36 @@ function wrap() {
   );
 }
 
+/** An order with `n` re-addable lines, `p-0` … `p-{n-1}`. */
+function bigOrder(id: string, n: number) {
+  return {
+    id, status: "COMPLETED", currency: "CHF", totalPrice: n * 10,
+    customer: { id: "c1" },
+    entries: Array.from({ length: n }, (_, i) => ({
+      id: `i${i}`,
+      itemYrn: `urn:yaas:hybris:product:product:acme;p-${i}`,
+      orderedAmount: 1,
+      price: { priceId: `pr-${i}`, originalAmount: 10, effectiveAmount: 10, currency: "CHF" },
+    })),
+  };
+}
+
+/**
+ * The cart spec caps `POST …/itemsBatch` at 200 items per request; the handler
+ * refuses a larger body with a 400 and records every body size it receives.
+ */
+function cappedBatch(sizes: number[], firstYrns: string[] = []) {
+  return http.post("https://api.emporix.io/cart/acme/carts/cart-1/itemsBatch", async ({ request }) => {
+    const body = (await request.json()) as Array<{ itemYrn: string }>;
+    sizes.push(body.length);
+    firstYrns.push(body[0]!.itemYrn);
+    if (body.length > 200) {
+      return HttpResponse.json({ message: "The maximum batch size is 200." }, { status: 400 });
+    }
+    return HttpResponse.json(body.map((_, index) => ({ index, status: 201 })));
+  });
+}
+
 describe("useReorder", () => {
   it("makes ONE batch call and returns { added }", async () => {
     let batchHits = 0;
@@ -127,5 +157,107 @@ describe("useReorder", () => {
     expect(batchHits).toBe(0);
     expect(res?.added).toBe(0);
     expect(res?.errors).toEqual([]);
+  });
+
+  it("splits an order over 200 re-addable lines into batches the cart accepts", async () => {
+    const sizes: number[] = [];
+    const firstYrns: string[] = [];
+    server.use(
+      http.get("https://api.emporix.io/order-v2/acme/orders/o-big", () => HttpResponse.json(bigOrder("o-big", 450))),
+      cappedBatch(sizes, firstYrns),
+    );
+    const { result } = renderHook(() => useReorder(), { wrapper: wrap() });
+    let res: { added: number; errors: unknown[] } | undefined;
+    await act(async () => {
+      res = await result.current.mutateAsync({ orderId: "o-big" });
+    });
+    expect(sizes).toEqual([200, 200, 50]);
+    // Batches go out one after another, so the cart keeps the order's line sequence.
+    expect(firstYrns).toEqual([
+      "urn:yaas:hybris:product:product:acme;p-0",
+      "urn:yaas:hybris:product:product:acme;p-200",
+      "urn:yaas:hybris:product:product:acme;p-400",
+    ]);
+    expect(res?.added).toBe(450);
+    expect(res?.errors).toEqual([]);
+  });
+
+  it("keeps an order of exactly 200 lines in one batch call", async () => {
+    const sizes: number[] = [];
+    server.use(
+      http.get("https://api.emporix.io/order-v2/acme/orders/o-200", () => HttpResponse.json(bigOrder("o-200", 200))),
+      cappedBatch(sizes),
+    );
+    const { result } = renderHook(() => useReorder(), { wrapper: wrap() });
+    let res: { added: number; errors: unknown[] } | undefined;
+    await act(async () => {
+      res = await result.current.mutateAsync({ orderId: "o-200" });
+    });
+    expect(sizes).toEqual([200]);
+    expect(res?.added).toBe(200);
+  });
+
+  it("reports a rejected line by its index across all batches, not within its batch", async () => {
+    const sizes: number[] = [];
+    server.use(
+      http.get("https://api.emporix.io/order-v2/acme/orders/o-big", () => HttpResponse.json(bigOrder("o-big", 250))),
+      http.post("https://api.emporix.io/cart/acme/carts/cart-1/itemsBatch", async ({ request }) => {
+        const body = (await request.json()) as unknown[];
+        sizes.push(body.length);
+        if (body.length > 200) return HttpResponse.json({ message: "too large" }, { status: 400 });
+        return HttpResponse.json(
+          body.map((_, index) =>
+            sizes.length === 2 && index === 10
+              ? { index, status: 404, errorMessage: "product discontinued" }
+              : { index, status: 201 },
+          ),
+        );
+      }),
+    );
+    const { result } = renderHook(() => useReorder(), { wrapper: wrap() });
+    let res: { added: number; errors: unknown[] } | undefined;
+    await act(async () => {
+      res = await result.current.mutateAsync({ orderId: "o-big" });
+    });
+    expect(sizes).toEqual([200, 50]);
+    expect(res?.added).toBe(249);
+    expect(res?.errors).toHaveLength(1);
+    expect((res?.errors[0] as Error).message).toMatch(/entry 210: status=404 product discontinued/);
+  });
+
+  it("reports a later batch that fails outright instead of discarding the lines already added", async () => {
+    const sizes: number[] = [];
+    server.use(
+      http.get("https://api.emporix.io/order-v2/acme/orders/o-big", () => HttpResponse.json(bigOrder("o-big", 250))),
+      http.post("https://api.emporix.io/cart/acme/carts/cart-1/itemsBatch", async ({ request }) => {
+        const body = (await request.json()) as unknown[];
+        sizes.push(body.length);
+        if (sizes.length === 2) return HttpResponse.json({ message: "cart is locked" }, { status: 400 });
+        return HttpResponse.json(body.map((_, index) => ({ index, status: 201 })));
+      }),
+    );
+    const { result } = renderHook(() => useReorder(), { wrapper: wrap() });
+    let res: { added: number; errors: unknown[] } | undefined;
+    await act(async () => {
+      res = await result.current.mutateAsync({ orderId: "o-big" });
+    });
+    expect(sizes).toEqual([200, 50]);
+    expect(res?.added).toBe(200);
+    expect(res?.errors).toHaveLength(1);
+    expect((res?.errors[0] as Error).message).toMatch(/entries 200-249/);
+    expect((res?.errors[0] as Error).cause).toBeInstanceOf(Error);
+  });
+
+  it("still throws when the first batch fails outright and nothing was added", async () => {
+    server.use(
+      http.get("https://api.emporix.io/order-v2/acme/orders/o-1", () => HttpResponse.json(bigOrder("o-1", 2))),
+      http.post("https://api.emporix.io/cart/acme/carts/cart-1/itemsBatch", () =>
+        HttpResponse.json({ message: "cart is locked" }, { status: 400 }),
+      ),
+    );
+    const { result } = renderHook(() => useReorder(), { wrapper: wrap() });
+    await act(async () => {
+      await expect(result.current.mutateAsync({ orderId: "o-1" })).rejects.toThrow();
+    });
   });
 });

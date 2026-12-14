@@ -64,7 +64,7 @@ useUpdateSalesOrder()               // mutate({ orderId, patch, auth, recalculat
 
 ### Reorder partial-success
 
-`useReorder` adds line-items to the active cart via a single `POST /cart/{tenant}/carts/{cartId}/itemsBatch` call (Emporix batch endpoint, cap 200 items). Per-entry HTTP status (2xx = added, 4xx/5xx = failed) feeds the `{ added, errors }` mutation result; partial failures do **not** throw. Surface both numbers in the UI. Orders with more than 200 line-items are not supported by this helper.
+`useReorder` adds line-items to the active cart via `POST /cart/{tenant}/carts/{cartId}/itemsBatch` (Emporix batch endpoint, cap 200 items per request) — one call for up to 200 lines, consecutive calls of at most 200 for a larger order. Per-entry HTTP status (2xx = added, 4xx/5xx = failed) feeds the `{ added, errors }` mutation result, with each entry's index counted across all batches, as a single call would report it; partial failures do **not** throw. A batch that fails outright after an earlier one landed is reported in `errors` too, since the cart already holds the earlier lines; only a failure of the first batch throws. Surface both numbers in the UI. `injectOrderMutations().reorder` in `@viu/emporix-sdk-angular` batches the same way.
 
 ## SSR
 

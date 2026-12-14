@@ -137,6 +137,111 @@ describe("injectOrderMutations", () => {
     expect(String(result.errors[0])).toContain("409");
   });
 
+  /**
+   * The cart spec caps `POST …/itemsBatch` at 200 items per request. The mock
+   * refuses a larger body the way the API does, so a reorder that sends one
+   * oversized batch fails here exactly as it would against a tenant.
+   */
+  const cappedBatch = () =>
+    vi.fn(async (_cartId: string, body: unknown[]) => {
+      if (body.length > 200) throw new Error("400 The maximum batch size is 200.");
+      return body.map((_, index) => ({ index, status: 201 }));
+    });
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => priced(`p${i}`));
+
+  it("reorder splits an order over 200 lines into consecutive batches of at most 200", async () => {
+    boot(true, {
+      orderGet: vi.fn(async () => ({ entries: lines(450) })),
+      addItemsBatch: cappedBatch(),
+    });
+    storage.setCartId("cart-1");
+    const m = TestBed.runInInjectionContext(() => injectOrderMutations());
+    const result = await m.reorder({ orderId: "EON1" });
+    const bodies = calls.addItemsBatch.mock.calls.map((c) => (c as [string, Array<{ itemYrn: string }>])[1]);
+    expect(bodies.map((b) => b.length)).toEqual([200, 200, 50]);
+    expect(bodies.map((b) => b[0]!.itemYrn)).toEqual([
+      "yrn:product::p0",
+      "yrn:product::p200",
+      "yrn:product::p400",
+    ]);
+    expect(result).toEqual({ added: 450, skipped: 0, errors: [] });
+  });
+
+  it("reorder keeps an order of exactly 200 lines in one batch call", async () => {
+    boot(true, {
+      orderGet: vi.fn(async () => ({ entries: lines(200) })),
+      addItemsBatch: cappedBatch(),
+    });
+    storage.setCartId("cart-1");
+    const m = TestBed.runInInjectionContext(() => injectOrderMutations());
+    const result = await m.reorder({ orderId: "EON1" });
+    expect(calls.addItemsBatch).toHaveBeenCalledTimes(1);
+    expect(result.added).toBe(200);
+  });
+
+  it("reorder reports a rejected entry by its index across all batches", async () => {
+    boot(true, {
+      orderGet: vi.fn(async () => ({ entries: lines(250) })),
+      addItemsBatch: vi
+        .fn()
+        .mockImplementationOnce(async (_c: string, body: unknown[]) =>
+          body.map((_, index) => ({ index, status: 201 })),
+        )
+        .mockImplementationOnce(async (_c: string, body: unknown[]) =>
+          body.map((_, index) =>
+            index === 10 ? { index, status: 409, errorMessage: "out of stock" } : { index, status: 201 },
+          ),
+        ),
+    });
+    storage.setCartId("cart-1");
+    const m = TestBed.runInInjectionContext(() => injectOrderMutations());
+    const result = await m.reorder({ orderId: "EON1" });
+    expect(result.added).toBe(249);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]!.message).toBe("addItemsBatch entry 210: status=409 out of stock");
+  });
+
+  /**
+   * Once a batch has landed the cart has changed. A later batch failing outright
+   * is reported, so the caller still learns what was added and the cart keys
+   * are still invalidated.
+   */
+  it("reorder reports a later batch that fails outright instead of throwing", async () => {
+    boot(true, {
+      orderGet: vi.fn(async () => ({ entries: lines(250) })),
+      addItemsBatch: vi
+        .fn()
+        .mockImplementationOnce(async (_c: string, body: unknown[]) =>
+          body.map((_, index) => ({ index, status: 201 })),
+        )
+        .mockImplementationOnce(async () => {
+          throw new Error("423 cart is locked");
+        }),
+    });
+    storage.setCartId("cart-1");
+    const invalidate = vi.spyOn(qc, "invalidateQueries");
+    const m = TestBed.runInInjectionContext(() => injectOrderMutations());
+    const result = await m.reorder({ orderId: "EON1" });
+    expect(result.added).toBe(200);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]!.message).toBe("addItemsBatch entries 200-249: 423 cart is locked");
+    expect((result.errors[0]!.cause as Error).message).toBe("423 cart is locked");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["emporix", "cart"] });
+    expect(m.error()).toBeNull();
+  });
+
+  it("reorder still throws when the first batch fails outright", async () => {
+    boot(true, {
+      addItemsBatch: vi.fn(async () => {
+        throw new Error("423 cart is locked");
+      }),
+    });
+    storage.setCartId("cart-1");
+    const m = TestBed.runInInjectionContext(() => injectOrderMutations());
+    await expect(m.reorder({ orderId: "EON1" })).rejects.toThrow("423 cart is locked");
+    expect(m.error()?.message).toBe("423 cart is locked");
+  });
+
   it("reorder fails when there is no cart to add to", async () => {
     storage.setCartId(null);
     const m = TestBed.runInInjectionContext(() => injectOrderMutations());
