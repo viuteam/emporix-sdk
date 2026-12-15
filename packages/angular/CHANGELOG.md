@@ -1,5 +1,20 @@
 # @viu/emporix-sdk-angular
 
+## 0.9.2
+
+### Patch Changes
+
+- [#504](https://github.com/viuteam/emporix-sdk/pull/504) [`016c90e`](https://github.com/viuteam/emporix-sdk/commit/016c90edaf8e0cd6e444859071a33de4a28cb709) Thanks [@eastagile-tracker](https://github.com/eastagile-tracker)! - fix(cart): split reorders over 200 lines into batches the cart accepts
+  
+  `useReorder` and `injectOrderMutations().reorder` used to send every re-addable
+  line of an order in one `POST /carts/{id}/itemsBatch` call. The endpoint takes
+  at most 200 items per request, so reordering a larger order was refused with a
+  400 and nothing was added. Both now send consecutive batches of at most 200.
+  A rejected entry's error carries its index counted across all batches rather than
+  within its batch, and a batch that fails outright after an earlier one landed
+  is reported in `errors` instead of thrown, so `added` and the cart refresh are
+  not lost. A failure of the first batch still throws, as before.
+
 ## 0.9.1
 
 ### Patch Changes

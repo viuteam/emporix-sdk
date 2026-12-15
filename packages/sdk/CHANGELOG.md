@@ -1,5 +1,17 @@
 # @viu/emporix-sdk
 
+## 6.2.2
+
+### Patch Changes
+
+- [#503](https://github.com/viuteam/emporix-sdk/pull/503) [`d8fa271`](https://github.com/viuteam/emporix-sdk/commit/d8fa27145e882c89361b9ac0d7b0461326b47cc7) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: ai-service,import-service
+
+- [#503](https://github.com/viuteam/emporix-sdk/pull/503) [`4107131`](https://github.com/viuteam/emporix-sdk/commit/410713148b7f4d4a699d1eaed4ab972fc82f9801) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - docs(sdk): document the 2026-12-11 import-service and ai-service changes
+  
+  `client.imports.triggerRun` and `retryRun` can now reject with a `429` once the tenant has used up its monthly import limit (`maxEntitiesPerMonth`); the SDK surfaces it once instead of retrying, and `getLicense()` reports the month's usage in `monthlyUsage` and whether the Import Service is `enabled`. The JSDoc no longer claims there is no `429`, documents the new `MISSING_REFERENCE` diagnostic kind and the `waiting` counter, and lists JSON next to CSV and XML for `uploadStreamFile`. The AI docs describe the new per-provider allowlist for `llmConfig.additionalParams`, which answers `400` for any other top-level key.
+
 ## 6.2.1
 
 ### Patch Changes
