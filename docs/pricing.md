@@ -34,6 +34,32 @@ price are left out of the response, so a missing entry means "no price", not a
 failed request. (`itemRef` is a deprecated mirror of `itemId`, kept for older
 code.)
 
+## Reading prices — who sees `restrictions`
+
+`prices.list` and `prices.get` return `restrictions.principals` and
+`restrictions.priceListId` only to a token with `price.price_read` or
+`price.price_manage` (Emporix changelog, 2026-12-15, flagged as a major
+change). A vendor-scoped token (`price.price_read_by_vendor` /
+`price.price_manage_by_vendor`) gets them only when it sends the vendor's ID in
+the `vendor-id` header — pass `vendorId`:
+
+```ts
+import { auth } from "@viu/emporix-sdk";
+
+const prices = await client.prices.list(
+  { pageSize: 50 },
+  { vendorId: "vendor-1" },
+  auth.raw(vendorToken),
+);
+const price = await client.prices.get("price-id", { vendorId: "vendor-1" }, auth.raw(vendorToken));
+```
+
+Every other caller sees only `siteCodes` and `validity`. **A missing
+`principals` does not mean the price is valid for everyone** — never treat it
+as "no restriction". The two-argument calls `list(query, auth)` and
+`get(id, auth)` keep working unchanged. The `vendor-id` header is described in
+the spec's prose only; it is unverified against a live tenant.
+
 ## Price models
 
 A price model's `name` and `description` are maps of translations, which the
