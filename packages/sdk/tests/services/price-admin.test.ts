@@ -59,6 +59,45 @@ describe("PriceService flat prices admin", () => {
     const r = vi.fn().mockResolvedValue([]);
     await new PriceService(ctxWith(r)).list(undefined, { kind: "raw", token: "T" });
     expect(r).toHaveBeenCalledWith(expect.objectContaining({ auth: { kind: "raw", token: "T" } }));
+
+    const g = vi.fn().mockResolvedValue({ id: "p1" });
+    await new PriceService(ctxWith(g)).get("p1", { kind: "raw", token: "T" });
+    expect(g).toHaveBeenCalledWith(expect.objectContaining({ auth: { kind: "raw", token: "T" } }));
+    expect(g.mock.calls[0]?.[0]).not.toHaveProperty("headers");
+  });
+
+  it("list and get send vendorId as the vendor-id header, and omit it when unset", async () => {
+    const vendorAuth = { kind: "raw", token: "V" } as const;
+
+    const l = vi.fn().mockResolvedValue([]);
+    const svcL = new PriceService(ctxWith(l));
+    await svcL.list({ pageSize: 10 }, { vendorId: "vendor-1" }, vendorAuth);
+    await svcL.list({ pageSize: 10 });
+    expect(l.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        method: "GET",
+        path: "/price/acme/prices",
+        query: { pageSize: 10 },
+        headers: { "vendor-id": "vendor-1" },
+        auth: vendorAuth,
+      }),
+    );
+    expect(l.mock.calls[1]?.[0]).not.toHaveProperty("headers");
+    expect(l.mock.calls[1]?.[0]).toEqual(expect.objectContaining({ auth: { kind: "service" } }));
+
+    const g = vi.fn().mockResolvedValue({ id: "p1" });
+    const svcG = new PriceService(ctxWith(g));
+    await svcG.get("p1", { vendorId: "vendor-1" }, vendorAuth);
+    await svcG.get("p1", {});
+    expect(g.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        path: "/price/acme/prices/p1",
+        headers: { "vendor-id": "vendor-1" },
+        auth: vendorAuth,
+      }),
+    );
+    expect(g.mock.calls[1]?.[0]).not.toHaveProperty("headers");
+    expect(g.mock.calls[1]?.[0]).toEqual(expect.objectContaining({ auth: { kind: "service" } }));
   });
 });
 

@@ -20,6 +20,23 @@ await client.customerAdmin.patchCustomer("C0123", { /* … */ });
 await client.customerAdmin.deleteCustomer("C0123");
 ```
 
+### Read-only mixin properties
+
+A mixin property marked `readOnly` in its mixin schema is protected (Emporix
+changelog, 2026-12-15). A token with `customer.customer_manage_own` but not
+`customer.customer_manage` — for example a B2B company admin — cannot set it in
+`createCustomer`, nor set or change it in `upsertCustomer` / `patchCustomer`;
+sending the stored value unchanged is accepted. Tokens with
+`customer.customer_manage`, such as the default service token, are not
+restricted.
+
+The storefront side (`client.customers`) is stricter: a customer can never set
+or change a read-only mixin property, in `signup`, `update`, `addresses.add`
+or `addresses.update`, and the whole request is rejected if they try. `update`
+and `addresses.update` accept the property with its stored value, so a profile
+or address can be sent back as retrieved. `update` also rejects removing
+`contactEmail` once it is set; changing it to another address is allowed.
+
 ## Addresses
 
 ```ts

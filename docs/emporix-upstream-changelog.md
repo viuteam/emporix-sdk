@@ -5,6 +5,56 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-15 — price: `restrictions` visible only with a price scope; customer, customer-service: read-only mixin properties
+
+Vendored by the daily sync in viuteam/emporix-sdk#506 (customer,
+customer-service, price). **0 new endpoints, 0 removed, 0 newly deprecated**,
+measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): price 30/30,
+customer-service 19/19, customer 21/25. The four uncovered customer
+operations are the documented exclusions (anonymous login/refresh in the auth
+core, `PATCH /me` and `PATCH /me/addresses/{id}` served by the facade's
+`PUT`). The only spec text that changed is operation descriptions; the
+generated diff is two JSDoc lines in `price/types.gen.ts`.
+
+Upstream: «Price Service - restrictions visible only with a price scope»
+(major change) and «Customer Service - read-only mixin properties», both
+dated 2026-12-15 on <https://developer.emporix.io/changelog>.
+
+### Facade changes
+
+- **price:** `prices.list(query, options, auth)` and
+  `prices.get(id, options, auth)` take a new `PriceReadOptions` with
+  `vendorId`, sent as the `vendor-id` header. Without it a vendor-scoped token
+  cannot get `principals` / `priceListId` back. The header is described in the
+  spec's prose only, not declared as a parameter. The two-argument calls keep
+  working. Unverified against a live tenant.
+  [pricing.md](./pricing.md#reading-prices--who-sees-restrictions)
+- **customer, customer-admin:** JSDoc only.
+
+### Fields
+
+None added or removed.
+
+### Behaviour
+
+- **price: `restrictions.principals` and `restrictions.priceListId`** are
+  returned on `GET /prices` and `GET /prices/{id}` only to tokens with
+  `price.price_read` / `price.price_manage`, or vendor-scoped tokens that send
+  a non-empty `vendor-id`. Everyone else sees only `siteCodes` and `validity`.
+  A missing `principals` does not mean the price is valid for everyone. No code
+  in this repo reads those fields from a price.
+- **customer (storefront): read-only mixin properties.** `signup`, `update`,
+  `addresses.add` and `addresses.update` are rejected whole when they set or
+  change a mixin property marked `readOnly` in its schema; the stored value is
+  accepted on updates. The spec does not name the status code.
+- **customer (storefront): `contactEmail`** cannot be removed through
+  `update` once set; changing it is allowed.
+- **customer-service (admin): read-only mixin properties.** Restricted only
+  for tokens with `customer.customer_manage_own` and without
+  `customer.customer_manage` (B2B company admins). The default service token
+  is not affected. [customer-admin.md](./customer-admin.md#read-only-mixin-properties)
+
 ## 2026-12-11 — import-service: JSON files, monthly limit, customer targets, waiting records; ai-service: `additionalParams` allowlist
 
 Vendored by the daily sync in viuteam/emporix-sdk#502 (ai-service,

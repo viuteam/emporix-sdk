@@ -101,7 +101,16 @@ export class CustomerAdminService {
     return this.ctx.http.request<AdminCustomer>({ method: "GET", path: this.customerPath(customerNumber), auth });
   }
 
-  /** Create a customer. */
+  /**
+   * Create a customer.
+   *
+   * Read-only mixin properties: a token with `customer.customer_manage_own`
+   * but not `customer.customer_manage` (for example a B2B company admin)
+   * cannot set a mixin property marked `readOnly` in its mixin schema — here
+   * or in {@link upsertCustomer} / {@link patchCustomer}, where sending the
+   * stored value unchanged is accepted. The default service token with
+   * `customer.customer_manage` is not restricted.
+   */
   async createCustomer(input: AdminCustomerInput, auth: AuthContext = SERVICE): Promise<AdminCustomerCreated> {
     return this.ctx.http.request<AdminCustomerCreated>({ method: "POST", path: this.base(), auth, body: input });
   }

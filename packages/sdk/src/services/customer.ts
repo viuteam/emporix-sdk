@@ -121,7 +121,13 @@ export class CustomerService {
     return this.ctx.tokenProvider.getAnonymousToken();
   }
 
-  /** Registers a customer. Default auth: anonymous. */
+  /**
+   * Registers a customer. Default auth: anonymous.
+   *
+   * A value for a mixin property marked `readOnly` in its mixin schema, in
+   * `customerDetails.mixins` or `customerAddress.mixins`, rejects the whole
+   * sign-up and no account is created. The spec does not name the status code.
+   */
   async signup(
     input: CustomerSignupInput,
     auth: AuthContext = { kind: "anonymous" },
@@ -303,7 +309,16 @@ export class CustomerService {
     });
   }
 
-  /** Updates the authenticated customer. Requires customer/raw auth. */
+  /**
+   * Updates the authenticated customer. Requires customer/raw auth.
+   *
+   * The whole update is rejected when it sets or changes a mixin property
+   * marked `readOnly` in its mixin schema, or removes `contactEmail` once it is
+   * set (changing it to another address is allowed). Sending a read-only
+   * property with its stored value is accepted, so the profile as retrieved
+   * can be sent back. The spec documents these rules on `PATCH /me`; this
+   * method sends `PUT`, which the API accepts alike.
+   */
   async update(patch: CustomerUpdateInput, auth?: AuthContext): Promise<Customer> {
     return this.ctx.http.request<Customer>({
       method: "PUT",
@@ -401,7 +416,13 @@ export class CustomerService {
     });
   }
 
-  /** Address sub-resource. All operations require customer/raw auth. */
+  /**
+   * Address sub-resource. All operations require customer/raw auth.
+   *
+   * `add` and `update` are rejected when they set or change a mixin property
+   * marked `readOnly` in its mixin schema; `update` accepts such a property
+   * with its stored value, so the address as retrieved can be sent back.
+   */
   readonly addresses = {
     list: async (auth?: AuthContext): Promise<Address[]> =>
       this.ctx.http.request<Address[]>({

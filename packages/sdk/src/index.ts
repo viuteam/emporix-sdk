@@ -210,6 +210,7 @@ export type {
   PriceListPriceInput,
   PriceListPriceUpdateInput,
   PriceBulkResult,
+  PriceReadOptions,
 } from "./services/price";
 export { MediaService } from "./services/media";
 export type {

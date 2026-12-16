@@ -102,8 +102,34 @@ export type PriceListPriceUpdateInput = PriceListPriceUpdate;
 /** Per-entry result of a bulk price operation (generated). */
 export type PriceBulkResult = PriceBulkResponseEntry;
 
+/** Options for {@link PriceService.list} and {@link PriceService.get}. */
+export interface PriceReadOptions {
+  /**
+   * Sent as the `vendor-id` header; its value is the vendor's ID. With a
+   * vendor-scoped token (`price.price_read_by_vendor` /
+   * `price.price_manage_by_vendor`) the response includes
+   * `restrictions.principals` and `restrictions.priceListId` only when this
+   * header is non-empty. The spec describes the header in prose and does not
+   * declare it as a parameter. Unverified against a live tenant.
+   */
+  vendorId?: string;
+}
+
 const ANON: AuthContext = { kind: "anonymous" };
 const SERVICE: AuthContext = { kind: "service" };
+
+/**
+ * `list` and `get` took only `auth` before they took options. Tells that
+ * original call apart from `(options, auth)`, so an auth context is never read
+ * as options and the call never falls back to the default token.
+ */
+function isAuthContext(value: PriceReadOptions | AuthContext): value is AuthContext {
+  return "kind" in value;
+}
+
+function vendorHeader(options: PriceReadOptions): { headers?: Record<string, string> } {
+  return options.vendorId === undefined ? {} : { headers: { "vendor-id": options.vendorId } };
+}
 
 function requireContextAuth(auth: AuthContext | undefined): AuthContext {
   const a = auth ?? ANON;
@@ -223,25 +249,53 @@ export class PriceService {
     });
   }
 
-  /** Lists flat prices. Default auth: service. */
+  /**
+   * Lists flat prices. Default auth: service.
+   *
+   * `restrictions.principals` and `restrictions.priceListId` are returned only
+   * to a token with `price.price_read` / `price.price_manage`, or to a
+   * vendor-scoped token (`price.price_read_by_vendor` /
+   * `price.price_manage_by_vendor`) that also sends `options.vendorId`. Every
+   * other caller sees only `siteCodes` and `validity` — a missing `principals`
+   * does **not** mean the price is valid for everyone. See {@link PriceReadOptions}.
+   *
+   * The original `list(query, auth)` call keeps working; pass options third
+   * only when you need them: `list(query, { vendorId }, auth)`.
+   */
   async list(
     query?: Record<string, string | number>,
+    optionsOrAuth: PriceReadOptions | AuthContext = {},
     authCtx: AuthContext = SERVICE,
   ): Promise<Price[]> {
+    const [options, auth] = isAuthContext(optionsOrAuth) ? [{}, optionsOrAuth] : [optionsOrAuth, authCtx];
     return this.ctx.http.request<Price[]>({
       method: "GET",
       path: `/price/${this.ctx.tenant}/prices`,
-      auth: authCtx,
+      auth,
       ...(query ? { query } : {}),
+      ...vendorHeader(options),
     });
   }
 
-  /** Retrieves one flat price by id. Default auth: service. */
-  async get(priceId: string, authCtx: AuthContext = SERVICE): Promise<Price> {
+  /**
+   * Retrieves one flat price by id. Default auth: service.
+   *
+   * The same `restrictions` visibility rule as {@link list} applies:
+   * `principals` and `priceListId` are omitted unless the token has
+   * `price.price_read` / `price.price_manage`, or is vendor-scoped and sends
+   * `options.vendorId`. `get(id, auth)` keeps working.
+   */
+  async get(
+    priceId: string,
+    optionsOrAuth: PriceReadOptions | AuthContext = {},
+    authCtx: AuthContext = SERVICE,
+  ): Promise<Price> {
+    const [options, auth] = isAuthContext(optionsOrAuth) ? [{}, optionsOrAuth] : [optionsOrAuth, authCtx];
     return this.ctx.http.request<Price>({
       method: "GET",
       path: `/price/${this.ctx.tenant}/prices/${priceId}`,
-      auth: authCtx,
+      auth,
+      ...vendorHeader(options),
     });
   }
 
