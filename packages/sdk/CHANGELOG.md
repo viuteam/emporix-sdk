@@ -1,5 +1,28 @@
 # @viu/emporix-sdk
 
+## 6.3.0
+
+### Minor Changes
+
+- [#507](https://github.com/viuteam/emporix-sdk/pull/507) [`375a299`](https://github.com/viuteam/emporix-sdk/commit/375a2995bd03932746398cd128bcfa5ae7d1db9b) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: customer,customer-service,price
+
+- [#507](https://github.com/viuteam/emporix-sdk/pull/507) [`f713984`](https://github.com/viuteam/emporix-sdk/commit/f7139848c79bea89bf71c042f2306b46df82056b) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - feat(price): add a vendorId read option to prices.list and prices.get
+  
+  Emporix now returns `restrictions.principals` and `restrictions.priceListId`
+  only to tokens with `price.price_read` / `price.price_manage`, or to
+  vendor-scoped tokens that send a non-empty `vendor-id` header. `prices.list`
+  and `prices.get` accept a new `PriceReadOptions` (`{ vendorId }`) as their
+  second-to-last argument, sent as that header: `list(query, { vendorId }, auth)`,
+  `get(id, { vendorId }, auth)`. The existing `list(query, auth)` and
+  `get(id, auth)` calls are unchanged. A missing `principals` no longer means
+  the price is unrestricted.
+  
+  JSDoc on `customers.signup`, `customers.update`, `customers.addresses` and
+  `customerAdmin.createCustomer` now documents the new read-only mixin
+  property rules and that `contactEmail` cannot be removed once set.
+
 ## 6.2.2
 
 ### Patch Changes
