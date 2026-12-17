@@ -337,6 +337,12 @@ export class AiService {
    * conversation — continuity needs it plus `enabledMemory` on the agent — and
    * it is how a chat reaches an attachment: pass the `sessionId` the upload or
    * reuse returned, and list the file under `input.attachments`.
+   *
+   * A session belongs to the caller that first sent its id — the same customer,
+   * employee or anonymous storefront session, or any API client token of the
+   * tenant for a session started with one. Anyone else gets `403`.
+   * `auth` defaults to the service token, so a storefront continuing a
+   * customer's or guest's session must pass that auth context explicitly.
    */
   async chat(
     input: ChatRequest,

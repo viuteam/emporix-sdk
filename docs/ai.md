@@ -111,6 +111,30 @@ All three chat methods take `(input, opts, auth)`: `opts.sessionId` is sent as
 the `session-id` header — there is no `sessionId` field in the chat body — and
 conversational memory also needs `enabledMemory` on the agent.
 
+### Who may continue a session
+
+Since 2026-12-17 a session belongs to the caller that first sent its
+`session-id`. Every later chat and attachment call in that session must come
+from the same caller, or the service answers `403` («The session is not
+available for this caller»):
+
+| Session started by | Can be continued by |
+|---|---|
+| a customer token | the same customer |
+| an employee token | the same employee |
+| an anonymous storefront token | the same anonymous session, and the customer who logs in with that anonymous token |
+| an API client (service) token | any API client token of the tenant |
+| a commerce event | nobody |
+
+The chat methods default to the service token. A storefront that starts a
+session for a shopper and continues it must pass the shopper's auth context as
+the third argument on **every** call — mixing the two is now a `403`, not a
+silently shared conversation. The `owner` field on
+`client.ai.logs.listSessions` / `getSession` / `searchSessions` entries shows
+who started a session (`type` is `CUSTOMER`, `EMPLOYEE`, `EXTERNAL`,
+`ANONYMOUS` or `SYSTEM`; `id` is the customer ID, the employee's user ID, the
+anonymous session ID or the API client ID). Not verified against a live tenant.
+
 > **Changed in 4.0.0:** `chat` and `chatAsync` used to take `auth` second. It
 > is third now, as on `chatStream`. A call that still passes an auth context
 > second throws (`pass the auth context third`) rather than silently running on
