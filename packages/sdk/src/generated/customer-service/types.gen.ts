@@ -293,7 +293,7 @@ export type LegacyAuth = {
     /**
      * Identifier of the legacy password verifier to use during login. Please, contact Emporix support to determine the correct value for your case.
      */
-    algorithm: 'hybris-sha512-uid-salt';
+    algorithm: 'hybris-sha512-uid-salt' | 'bcrypt';
     /**
      * Raw password hash exported from the source system. Stored only in `legacyAuth`, never in the native password field.
      */
