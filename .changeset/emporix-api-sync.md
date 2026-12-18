@@ -1,7 +1,7 @@
 ---
-"@viu/emporix-sdk": patch
+"@viu/emporix-sdk": minor
 ---
 
 chore(sdk): sync generated types with upstream Emporix API specs
 
-Updated services: ai-service,customer-service
+Updated services: ai-service

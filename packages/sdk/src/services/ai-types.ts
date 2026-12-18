@@ -79,7 +79,17 @@ export type ChatRequest = GenChatRequest;
  * returns as required strings.
  */
 export interface ChatResponse {
+  /**
+   * The agent that answered. When the request was handed to another agent,
+   * this is the agent that received it, not the `agentId` you sent.
+   */
   agentId: string;
+  /**
+   * The agent that handed the request on to the agent in `agentId`. Present
+   * only when the request was handed to another agent (for example by the
+   * `ai-assistant` agent).
+   */
+  routedBy?: string;
   agentType: string;
   sessionId: string;
   message: string;
