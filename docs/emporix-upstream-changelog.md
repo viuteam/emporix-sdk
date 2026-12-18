@@ -5,6 +5,55 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-17 — ai-service: agent sessions bound to their owner; customer-service: `bcrypt` legacy hashes
+
+Vendored by the daily sync in viuteam/emporix-sdk#510 (ai-service,
+customer-service). **0 new endpoints, 0 removed, 0 newly deprecated**,
+measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): ai-service
+57/57, customer-service 19/19. The only uncovered operations across all specs
+are the documented exclusions. No new query parameters on any operation.
+
+Upstream: «AI Service - agent sessions bound to their owner», dated
+2026-12-17 on <https://developer.emporix.io/changelog>. The `bcrypt` value
+has no changelog entry of its own; it is visible only in the spec.
+
+### Facade changes
+
+- **ai:** JSDoc only — `chat`, `ChatOptions.sessionId`, the attachment
+  options and `AgentSessionLog` describe session ownership.
+  [ai.md](./ai.md#who-may-continue-a-session)
+- **customer-admin:** none; `AdminCustomerLegacyAuth` aliases the generated
+  type and accepts `"bcrypt"` already.
+  [customer-admin.md](./customer-admin.md#bulk-customer-import)
+
+### Fields
+
+Nothing to build — the facade types alias the generated ones, so these arrived
+with the sync:
+
+| Where | Field | Note |
+|---|---|---|
+| ai `AgentSessionLog` (`logs.listSessions` / `getSession` / `searchSessions`) | `owner` | caller who started the session; omitted when there is none |
+| ai `ModifiedBy.type` (agent `metadata.modifiedBy`, session `owner`) | `ANONYMOUS` | new enum value, used only for session owners; code that switches exhaustively over `type` must handle it |
+| customer-service `LegacyAuth.algorithm` | `bcrypt` | new enum value next to `hybris-sha512-uid-salt` |
+
+### Behaviour
+
+- **ai: a session belongs to the caller that first sent its `session-id`.**
+  Later `chat`, `chatAsync`, `chatStream`, `uploadAttachment` and
+  `reuseAttachment` calls must come from the same customer, employee or
+  anonymous storefront session; a customer logging in with that anonymous
+  token may continue it; sessions started with an API client token accept any
+  API client token of the tenant; sessions started by a commerce event cannot
+  be continued. Anyone else gets `403` («The session is not available for
+  this caller»). The SDK's chat methods default to the service token, so a
+  storefront mixing service and shopper auth in one session now fails.
+  Unverified against a live tenant.
+- **ai: `ModifiedBy.id`** is now documented per type: customer ID, employee
+  user ID, anonymous session ID (`ANONYMOUS`) or API client ID (`EXTERNAL`
+  session owner); it was previously described as the `Hybris-User-Id` header.
+
 ## 2026-12-15 — price: `restrictions` visible only with a price scope; customer, customer-service: read-only mixin properties
 
 Vendored by the daily sync in viuteam/emporix-sdk#506 (customer,

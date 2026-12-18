@@ -107,6 +107,11 @@ const rejected = results.filter((r) => (r.code ?? 0) >= 400);
   the entries.
 - **Exactly one credential per item.** `account.passwordHash` or
   `account.legacyAuth`, never both and never neither.
+- **`legacyAuth.algorithm`** is `"hybris-sha512-uid-salt"` (the spec's
+  example passes `context.originalUid` with it) or, since 2026-12-17,
+  `"bcrypt"` with the raw bcrypt hash (for example `$2y$10$…`) and no
+  `context`. Emporix asks you to confirm the right value and `context` keys
+  with their support. Not verified against a live tenant.
 - **`legacyAuth` needs an active retention config.** See
   [Password-migration retention](#password-migration-retention).
 - **Scope:** `customer.import_manage`.

@@ -101,6 +101,13 @@ export interface ChatOptions {
    * Reuse an existing chat context (sent as the `session-id` header). If
    * omitted, the server generates a new session id. Required to chat about an
    * attachment: pass the `sessionId` its upload or reuse returned.
+   *
+   * The session belongs to the first caller that sent this id. A later call
+   * under another customer, employee or anonymous storefront session answers
+   * `403` — so a session a customer started cannot be continued on the default
+   * service token. Sessions started with an API client token can be continued
+   * with any API client token of the tenant; sessions started by a commerce
+   * event cannot be continued at all.
    */
   sessionId?: string;
 }
@@ -184,7 +191,11 @@ export type AgentFromTemplate = GenAgentFromTemplate;
 
 /** One agent request-log entry. */
 export type AgentRequestLog = GenAgentRequestLog;
-/** One agent session-log entry. */
+/**
+ * One agent session-log entry. `owner` names the caller who started the
+ * session (`CUSTOMER`, `EMPLOYEE`, `EXTERNAL`, `ANONYMOUS` or `SYSTEM`) and is
+ * omitted when the session has none.
+ */
 export type AgentSessionLog = GenAgentSessionLog;
 
 /** Aggregated agent analytics (request/session metrics, trends). */
@@ -217,14 +228,17 @@ export type Attachment = GenAttachment;
 export interface AttachmentOptions {
   /**
    * Reuse a chat context — sent as the `session-id` header. Thread the
-   * returned `sessionId` into chat calls to bind the file.
+   * returned `sessionId` into chat calls to bind the file. Owned by its first
+   * caller, as described on {@link ChatOptions.sessionId}: another caller gets
+   * `403`.
    */
   sessionId?: string;
 }
 
 /**
  * Options for {@link AiService.reuseAttachment}. Sent as the `session-id`
- * header; omitted, the service opens a new session and returns its id.
+ * header; omitted, the service opens a new session and returns its id. Owned
+ * by its first caller, as described on {@link ChatOptions.sessionId}.
  */
 export interface AttachmentReuseOptions {
   sessionId?: string;

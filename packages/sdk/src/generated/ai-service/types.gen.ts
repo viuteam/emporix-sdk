@@ -1561,16 +1561,16 @@ export type AgentVersionMetadata = {
 };
 
 /**
- * Who last changed the agent.
+ * Who last changed the agent, or who started an agent session.
  */
 export type ModifiedBy = {
     /**
-     * Identity recorded for the change. `EXTERNAL` is assigned when the request authenticates with an API token. `SYSTEM` is used for automatic updates.
+     * Identity recorded for the change or the session. `EXTERNAL` is assigned when the request authenticates with an API token. `SYSTEM` is used for automatic updates and for sessions started by a commerce event. `ANONYMOUS` is used only for sessions started in an anonymous storefront session.
      *
      */
-    type: 'CUSTOMER' | 'EMPLOYEE' | 'EXTERNAL' | 'SYSTEM';
+    type: 'CUSTOMER' | 'EMPLOYEE' | 'EXTERNAL' | 'SYSTEM' | 'ANONYMOUS';
     /**
-     * Identifier of the customer or employee. Omitted for `EXTERNAL` and `SYSTEM`. `id` is the `Hybris-User-Id` header value when `CUSTOMER` or `EMPLOYEE`.
+     * Identifier of the customer or employee. `id` is the customer ID when `CUSTOMER` and the employee's user ID when `EMPLOYEE`. In the agent change history, `id` is omitted for `EXTERNAL` and `SYSTEM`. For a session owner, `id` is the anonymous session ID when `ANONYMOUS` and the API client ID when `EXTERNAL`, and is omitted for `SYSTEM`.
      */
     id?: string;
     /**
@@ -2143,6 +2143,10 @@ export type AgentSessionResponse = {
      */
     agents?: Array<string>;
     /**
+     * Caller who started the session. To learn who can continue the session, see the `session-id` header of the chat endpoints. `SYSTEM` is used for sessions started by a commerce event. Omitted when the session has no owner.
+     */
+    owner?: ModifiedBy;
+    /**
      * List of log messages associated with this session.
      */
     messages?: Array<AgentLogMessageResponse>;
@@ -2402,6 +2406,8 @@ export type PathTenant = string;
  * Reuse the same value on later chat and attachment calls to continue the same session, access attachments from that session, and keep conversational memory when `enabledMemory` is `true` on the agent. A new value starts a new session.
  *
  * On [Starting agent chat](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat), the value is `sessionId` in the JSON response. On [Starting agent chat stream](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat-stream), the value is `session_id` in the SSE `done` event. When a chat request includes `attachments`, send the same value returned as `sessionId` from the upload or from assigning existing media. Do not send `sessionId` in the request body. Omitting `session-id` when you assign media starts a new session and returns that `sessionId`.
+ *
+ * The first caller that sends a `session-id` owns the session. Later chat and attachment calls in the session must come from the same customer, the same employee, or the same anonymous storefront session (a shopper who is not logged in). A customer who logs in with the anonymous token of that storefront session can continue the session started anonymously. A session started with an API client token can be continued with any API client token of the tenant. Requests from any other caller return `403`. Sessions started by a commerce event cannot be continued. The `owner` field of the agent session responses shows who started the session.
  *
  */
 export type HeaderSessionId = string;
@@ -2900,6 +2906,8 @@ export type PostAiAgentsChatData = {
          *
          * On [Starting agent chat](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat), the value is `sessionId` in the JSON response. On [Starting agent chat stream](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat-stream), the value is `session_id` in the SSE `done` event. When a chat request includes `attachments`, send the same value returned as `sessionId` from the upload or from assigning existing media. Do not send `sessionId` in the request body. Omitting `session-id` when you assign media starts a new session and returns that `sessionId`.
          *
+         * The first caller that sends a `session-id` owns the session. Later chat and attachment calls in the session must come from the same customer, the same employee, or the same anonymous storefront session (a shopper who is not logged in). A customer who logs in with the anonymous token of that storefront session can continue the session started anonymously. A session started with an API client token can be continued with any API client token of the tenant. Requests from any other caller return `403`. Sessions started by a commerce event cannot be continued. The `owner` field of the agent session responses shows who started the session.
+         *
          */
         'session-id'?: string;
     };
@@ -2926,7 +2934,7 @@ export type PostAiAgentsChatErrors = {
      */
     401: ErrorMessageFault;
     /**
-     * Authorization scopes of the access token are not sufficient and do not match the scopes required by the endpoint.
+     * The access token scopes are not sufficient for the endpoint, or the session from the `session-id` header belongs to another caller.
      */
     403: ErrorMessage;
     /**
@@ -2955,6 +2963,8 @@ export type PostAiAgentsChatStreamData = {
          * Reuse the same value on later chat and attachment calls to continue the same session, access attachments from that session, and keep conversational memory when `enabledMemory` is `true` on the agent. A new value starts a new session.
          *
          * On [Starting agent chat](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat), the value is `sessionId` in the JSON response. On [Starting agent chat stream](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat-stream), the value is `session_id` in the SSE `done` event. When a chat request includes `attachments`, send the same value returned as `sessionId` from the upload or from assigning existing media. Do not send `sessionId` in the request body. Omitting `session-id` when you assign media starts a new session and returns that `sessionId`.
+         *
+         * The first caller that sends a `session-id` owns the session. Later chat and attachment calls in the session must come from the same customer, the same employee, or the same anonymous storefront session (a shopper who is not logged in). A customer who logs in with the anonymous token of that storefront session can continue the session started anonymously. A session started with an API client token can be continued with any API client token of the tenant. Requests from any other caller return `403`. Sessions started by a commerce event cannot be continued. The `owner` field of the agent session responses shows who started the session.
          *
          */
         'session-id'?: string;
@@ -2986,7 +2996,7 @@ export type PostAiAgentsChatStreamErrors = {
      */
     401: ErrorMessageFault;
     /**
-     * Authorization scopes of the access token are not sufficient and do not match the scopes required by the endpoint.
+     * The access token scopes are not sufficient for the endpoint, or the session from the `session-id` header belongs to another caller.
      */
     403: ErrorMessage;
     /**
@@ -3032,6 +3042,8 @@ export type PostAiAgentsChatAsyncData = {
          *
          * On [Starting agent chat](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat), the value is `sessionId` in the JSON response. On [Starting agent chat stream](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat-stream), the value is `session_id` in the SSE `done` event. When a chat request includes `attachments`, send the same value returned as `sessionId` from the upload or from assigning existing media. Do not send `sessionId` in the request body. Omitting `session-id` when you assign media starts a new session and returns that `sessionId`.
          *
+         * The first caller that sends a `session-id` owns the session. Later chat and attachment calls in the session must come from the same customer, the same employee, or the same anonymous storefront session (a shopper who is not logged in). A customer who logs in with the anonymous token of that storefront session can continue the session started anonymously. A session started with an API client token can be continued with any API client token of the tenant. Requests from any other caller return `403`. Sessions started by a commerce event cannot be continued. The `owner` field of the agent session responses shows who started the session.
+         *
          */
         'session-id'?: string;
     };
@@ -3058,7 +3070,7 @@ export type PostAiAgentsChatAsyncErrors = {
      */
     401: ErrorMessageFault;
     /**
-     * Authorization scopes of the access token are not sufficient and do not match the scopes required by the endpoint.
+     * The access token scopes are not sufficient for the endpoint, or the session from the `session-id` header belongs to another caller.
      */
     403: ErrorMessage;
     /**
@@ -3093,6 +3105,8 @@ export type PostAiAgentsUploadAttachmentData = {
          *
          * On [Starting agent chat](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat), the value is `sessionId` in the JSON response. On [Starting agent chat stream](https://developer.emporix.io/api-documentation/api-guides/artificial-intelligence/ai-service/api-reference/agent-chat#post-ai-service-tenant-agentic-chat-stream), the value is `session_id` in the SSE `done` event. When a chat request includes `attachments`, send the same value returned as `sessionId` from the upload or from assigning existing media. Do not send `sessionId` in the request body. Omitting `session-id` when you assign media starts a new session and returns that `sessionId`.
          *
+         * The first caller that sends a `session-id` owns the session. Later chat and attachment calls in the session must come from the same customer, the same employee, or the same anonymous storefront session (a shopper who is not logged in). A customer who logs in with the anonymous token of that storefront session can continue the session started anonymously. A session started with an API client token can be continued with any API client token of the tenant. Requests from any other caller return `403`. Sessions started by a commerce event cannot be continued. The `owner` field of the agent session responses shows who started the session.
+         *
          */
         'session-id'?: string;
     };
@@ -3123,7 +3137,7 @@ export type PostAiAgentsUploadAttachmentErrors = {
      */
     401: ErrorMessageFault;
     /**
-     * Authorization scopes of the access token are not sufficient and do not match the scopes required by the endpoint.
+     * The access token scopes are not sufficient for the endpoint, or the session from the `session-id` header belongs to another caller.
      */
     403: ErrorMessage;
     /**
