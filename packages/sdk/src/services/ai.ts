@@ -271,7 +271,12 @@ export class AiService {
     });
   }
 
-  /** Create-or-replace an agent by id (`PUT`). Takes the agent write shape. */
+  /**
+   * Create-or-replace an agent by id (`PUT`). Takes the agent write shape.
+   * An id reserved by an agent template (for example `ai-assistant`) cannot be
+   * created here — that answers `400`; create it with `templates.clone`. Once
+   * it exists, it updates like any other agent.
+   */
   async upsertAgent(id: string, agent: AgentInput, auth: AuthContext = SERVICE): Promise<Agent> {
     return this.ctx.http.request<Agent>({
       method: "PUT",
@@ -343,6 +348,12 @@ export class AiService {
    * tenant for a session started with one. Anyone else gets `403`.
    * `auth` defaults to the service token, so a storefront continuing a
    * customer's or guest's session must pass that auth context explicitly.
+   *
+   * An agent such as `ai-assistant` can hand the request on to another agent.
+   * The reply's `agentId` is then the agent that answered and `routedBy` the
+   * agent that handed it on. If no agent could be selected, the call rejects
+   * with an `EmporixServerError` whose `status` is `502` — a POST, so the SDK
+   * does not retry it.
    */
   async chat(
     input: ChatRequest,
@@ -362,6 +373,9 @@ export class AiService {
   /**
    * Fire-and-forget agent chat (`POST /agentic/chat-async`, HTTP 201).
    * Returns the job-id ARRAY verbatim. `opts` as for {@link chat}.
+   *
+   * Some agents, for example `ai-assistant`, support only {@link chat} and
+   * {@link chatStream}; for them this call answers `400` and creates no job.
    */
   async chatAsync(
     input: ChatRequest,
@@ -383,6 +397,12 @@ export class AiService {
    * Yields each SSE `data` payload verbatim — the upstream contract types the
    * stream body as an opaque string, so chunks are raw strings, not parsed
    * objects. Consume with `for await`. `opts` as for {@link chat}.
+   *
+   * The SSE event name is not yielded. When the request is handed to another
+   * agent, a `routing` payload (`{ agent_id, agent_name?, reason? }`) arrives
+   * before the first token, and the final `done` payload carries `routed_by`.
+   * If no agent could be selected, an `error` payload with
+   * `code: "ROUTING_FAILED"` is followed by `done`.
    */
   async *chatStream(
     input: ChatRequest,

@@ -5,7 +5,7 @@ import { AiService } from "../../src/services/ai";
 import { HttpClient } from "../../src/core/http";
 import { DefaultTokenProvider } from "../../src/core/auth";
 import { LevelResolver } from "../../src/core/logger";
-import { EmporixNotFoundError } from "../../src/core/errors";
+import { EmporixNotFoundError, EmporixServerError } from "../../src/core/errors";
 import { MemoryLogger } from "../helpers/memory-logger";
 
 const server = setupServer(
@@ -172,6 +172,45 @@ describe("AiService", () => {
     expect(body).toEqual({ agentId: "a1", message: "hi" });
     expect(Array.isArray(out)).toBe(true);
     expect(out[0]?.sessionId).toBe("s1");
+  });
+
+  it("chat surfaces routedBy when the request was handed to another agent", async () => {
+    server.use(
+      http.post(`${BASE}/agentic/chat`, () =>
+        HttpResponse.json([
+          {
+            agentId: "order-helper",
+            routedBy: "ai-assistant",
+            agentType: "generic",
+            sessionId: "s1",
+            message: "Order EON1243 was shipped yesterday.",
+          },
+        ]),
+      ),
+    );
+    const [reply] = await svc().chat({ agentId: "ai-assistant", message: "Where is EON1243?" });
+    expect(reply?.agentId).toBe("order-helper");
+    expect(reply?.routedBy).toBe("ai-assistant");
+  });
+
+  it("chat rejects with EmporixServerError (502) when no agent could be selected", async () => {
+    server.use(
+      http.post(`${BASE}/agentic/chat`, () =>
+        HttpResponse.json(
+          {
+            code: 502,
+            status: "Bad Gateway",
+            message: "The AI Assistant could not choose an agent for this request.",
+          },
+          { status: 502 },
+        ),
+      ),
+    );
+    const err = await svc()
+      .chat({ agentId: "ai-assistant", message: "?" })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EmporixServerError);
+    expect((err as EmporixServerError).status).toBe(502);
   });
 
   it("chatAsync returns the JobIdResponse ARRAY on HTTP 201", async () => {
