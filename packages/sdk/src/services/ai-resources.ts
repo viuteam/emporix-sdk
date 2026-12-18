@@ -137,7 +137,14 @@ export class TemplatesResource {
   /**
    * Instantiate a new agent from a template
    * (`POST /agentic/templates/{templateId}/agents`, HTTP 201). Returns the
-   * created agent's id.
+   * created agent's id. `body.id` chooses it; omitted, it is generated.
+   *
+   * A template can reserve a fixed agent id, for example `ai-assistant`:
+   * omit `id` to get it. A different `id`, or the reserved id sent to another
+   * template, answers `400`. If
+   * the reserved agent already exists, it answers `409` and leaves that agent
+   * unchanged. Templates gated behind a tenant feature answer `404` for
+   * tenants without it, and are not listed for them either.
    */
   clone(templateId: string, body: AgentFromTemplate, auth: AuthContext = SERVICE): Promise<Created> {
     return this.ctx.http.request<Created>({

@@ -47,6 +47,18 @@ describe("ai types", () => {
     expectTypeOf(job.jobId).toEqualTypeOf<string>();
   });
 
+  it("ChatResponse carries the optional routedBy of a handed-on request", () => {
+    const routed: ChatResponse = {
+      agentId: "order-helper",
+      routedBy: "ai-assistant",
+      agentType: "generic",
+      sessionId: "s",
+      message: "Order EON1243 was shipped yesterday.",
+    };
+    expectTypeOf(routed.routedBy).toEqualTypeOf<string | undefined>();
+    expectTypeOf<ChatResponse>().toHaveProperty("routedBy");
+  });
+
   it("Agent and DeleteAgentOptions are usable", () => {
     expectTypeOf<Agent>().not.toBeNever();
     const o: DeleteAgentOptions = { force: true };

@@ -5,6 +5,55 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-18 — ai-service: requests handed to another agent
+
+Vendored by the daily sync in viuteam/emporix-sdk#513 (ai-service).
+**0 new endpoints, 0 removed, 0 newly deprecated**, measured by mapping
+operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): ai-service
+57/57. The only uncovered operations across all specs are the documented
+exclusions. No new query parameters on any operation.
+
+Upstream: «AI Service - requests handed to another agent», dated 2026-12-18 on
+<https://developer.emporix.io/changelog>.
+
+### Facade changes
+
+- **ai:** `ChatResponse` is a hand-written interface, not an alias, so the new
+  `routedBy` did not arrive with the sync — added as an optional field. JSDoc
+  on `chat`, `chatAsync`, `chatStream`, `upsertAgent` and `templates.clone`
+  describes the routing and reserved-id behaviour.
+  [ai.md](./ai.md#requests-handed-to-another-agent)
+
+### Fields
+
+Arrived with the sync through the type aliases:
+
+| Where | Field | Note |
+|---|---|---|
+| ai `AgentFromTemplate` (`templates.clone` body) | `id` | id of the agent to create; omitted, generated or set to the template's reserved id |
+| ai `AgentRequestLog` | `routedBy` | agent that handed the request on; `triggerAgentId` is then the agent that answered |
+| ai `AgentSessionLog` | `routedBy` | agent that handed at least one request of the session on; `triggerAgentId` is then the same agent |
+| ai stream payloads (generated `ChatStreamRoutingData`, `ChatStreamDoneData`) | `routing` event, `routed_by` | not exported by the SDK; `chatStream` yields raw `data` strings |
+
+### Behaviour
+
+- **ai: `chat` returns `502`** when the request was to be handed to another
+  agent but none could be selected; `chatStream` sends an `error` payload with
+  `code: "ROUTING_FAILED"` followed by `done`.
+- **ai: `chatAsync` returns `400`** for agents that support only `chat` and
+  `chat-stream`, such as `ai-assistant`; no job is created.
+- **ai: reserved agent ids.** A template can reserve an agent id
+  (`ai-assistant`). `templates.clone` with a different `id`, or the reserved id
+  sent to another template, returns `400`; cloning when the reserved agent
+  exists returns `409`. `upsertAgent` cannot create a reserved id (`400`).
+- **ai: feature-gated templates** are listed only for tenants with the
+  feature, and cloning one elsewhere returns `404`.
+- The spec's `400` / `404` responses on `templates.list` and `templates.clone`
+  previously pointed at the `401` / `403` descriptions; corrected upstream.
+
+All unverified against a live tenant.
+
 ## 2026-12-17 — ai-service: agent sessions bound to their owner; customer-service: `bcrypt` legacy hashes
 
 Vendored by the daily sync in viuteam/emporix-sdk#510 (ai-service,

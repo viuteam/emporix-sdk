@@ -157,6 +157,28 @@ for await (const chunk of client.ai.chatStream(
 }
 ```
 
+### Requests handed to another agent
+
+Since 2026-12-18 an agent — for example the reserved `ai-assistant` agent
+created from its template — can hand a chat request on to another agent, which
+then answers it:
+
+- **`chat`:** the reply's `agentId` is the agent that answered and `routedBy`
+  the agent that handed the request on (`routedBy` is absent otherwise). If no
+  agent could be selected, `chat` rejects with an `EmporixServerError` whose
+  `status` is `502`. It is a POST, so the SDK does not retry it.
+- **`chatStream`:** a `routing` event (`{ agent_id, agent_name?, reason? }`)
+  arrives before the first token, and the `done` payload carries `routed_by`.
+  If no agent could be selected, an `error` payload with
+  `code: "ROUTING_FAILED"` is followed by `done`. `chatStream` yields only the
+  `data` strings, not the event names, so tell a `routing` payload from `done`
+  by its fields.
+- **`chatAsync`:** agents that support only `chat` and `chatStream`, such as
+  `ai-assistant`, answer `400` and no job is created.
+- **Logs:** `AgentRequestLog` and `AgentSessionLog` entries carry `routedBy`.
+
+Not verified against a live tenant.
+
 ## Conversations
 
 ```ts
@@ -208,6 +230,15 @@ const exec = await client.ai.analytics.executions({
   granularity: "WEEK",
 });
 ```
+
+`templates.clone` takes an optional `id` for the new agent. Some templates
+reserve a fixed id, for example `ai-assistant`: omit `id` to get it. A
+different `id`, or the reserved id sent to another template, answers `400`. If
+the reserved agent already exists, the call answers `409` and the agent is not
+changed. `upsertAgent` cannot create a reserved id (`400`), but updates it once
+it exists. Templates gated behind a tenant feature are not listed for tenants
+without it, and cloning one there answers `404`. Not verified against a live
+tenant.
 
 ## Models, commerce events, attachments, export/import
 
