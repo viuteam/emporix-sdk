@@ -1,5 +1,38 @@
 # @viu/emporix-sdk
 
+## 6.4.0
+
+### Minor Changes
+
+- [#514](https://github.com/viuteam/emporix-sdk/pull/514) [`4456619`](https://github.com/viuteam/emporix-sdk/commit/4456619252bc8810aee245879fd7bc9cea2c8ecf) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - feat(sdk): add routedBy to the ai ChatResponse for requests handed to another agent
+  
+  Emporix agents such as `ai-assistant` can now hand a chat request on to another
+  agent. `client.ai.chat` replies carry an optional `routedBy` — the agent that
+  handed the request on — while `agentId` is the agent that answered. If no agent
+  could be selected, `chat` rejects with an `EmporixServerError` (`status` 502),
+  and `chatStream` emits an `error` payload with `code: "ROUTING_FAILED"`. The
+  JSDoc and `docs/ai.md` also describe the new `routing` stream payload, the
+  `400` from `chatAsync` for chat-only agents, and reserved agent ids on
+  `templates.clone` (`id`, `400`, `409`) and `upsertAgent`.
+
+- [#511](https://github.com/viuteam/emporix-sdk/pull/511) [`ffa267e`](https://github.com/viuteam/emporix-sdk/commit/ffa267e16462fbdeb64d25445ad3cd073f639021) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: ai-service
+
+### Patch Changes
+
+- [#511](https://github.com/viuteam/emporix-sdk/pull/511) [`d58b1e5`](https://github.com/viuteam/emporix-sdk/commit/d58b1e5ed97a2cbecec6bd080d4dff029fe3ca44) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - docs(sdk): document ai session ownership and bcrypt legacy hashes from the 2026-12-17 spec sync
+  
+  Emporix now binds an agent chat session to the caller that first sent its
+  `session-id`: a later `chat`, `chatAsync`, `chatStream`, `uploadAttachment` or
+  `reuseAttachment` call from another customer, employee or anonymous session
+  answers `403`. Because these methods default to the service token, pass the
+  shopper's auth context on every call of a shopper's session. The JSDoc and
+  `docs/ai.md` explain who may continue a session; `AgentSessionLog` entries
+  carry a new `owner` field, and `ModifiedBy.type` gains `ANONYMOUS`.
+  `AdminCustomerLegacyAuth.algorithm` accepts `"bcrypt"` next to
+  `"hybris-sha512-uid-salt"` for `customerAdmin.importCustomers`.
+
 ## 6.3.0
 
 ### Minor Changes
