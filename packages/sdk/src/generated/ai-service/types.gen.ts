@@ -1764,9 +1764,13 @@ export type JobIdResponse = {
 
 export type ChatResponse = {
     /**
-     * Unique identifier of the agent.
+     * Unique identifier of the agent that answered. When the request was handed to another agent, this is the agent that received it.
      */
     agentId?: string;
+    /**
+     * Unique identifier of the agent that handed the request on to the agent in `agentId`. Present only when the request was handed to another agent.
+     */
+    routedBy?: string;
     agentType?: AgentType;
     /**
      * Unique identifier of the session. Send this value back as the `session-id` header on later chat and attachment calls.
@@ -1947,7 +1951,27 @@ export type ChatStreamArtifactData = {
  *
  * JSON object in one SSE `data` field. This is not the HTTP response body. The response body is `text/event-stream` text; each named event carries one of these objects in `data`.
  */
-export type ChatStreamEventData = ChatStreamTokenData | ChatStreamThinkingData | ChatStreamToolMetaData | ChatStreamToolResultData | ChatStreamArtifactData | ChatStreamDoneData | ChatStreamErrorData;
+export type ChatStreamEventData = ChatStreamRoutingData | ChatStreamTokenData | ChatStreamThinkingData | ChatStreamToolMetaData | ChatStreamToolResultData | ChatStreamArtifactData | ChatStreamDoneData | ChatStreamErrorData;
+
+/**
+ * Routing event data
+ *
+ * JSON object in the SSE `data` field when `event` is `routing`. Sent before the first `token` when the request is handed to another agent.
+ */
+export type ChatStreamRoutingData = {
+    /**
+     * Unique identifier of the agent that receives the request and answers it.
+     */
+    agent_id: string;
+    /**
+     * Name of the agent that receives the request.
+     */
+    agent_name?: string;
+    /**
+     * Short explanation of why the agent was selected.
+     */
+    reason?: string;
+};
 
 /**
  * Token event data
@@ -2013,9 +2037,13 @@ export type ChatStreamToolResultData = {
 
 export type ChatStreamDoneData = unknown & {
     /**
-     * Unique identifier of the agent. Snake_case equivalent of `ChatResponse.agentId`.
+     * Unique identifier of the agent that answered. Snake_case equivalent of `ChatResponse.agentId`.
      */
     agent_id?: string;
+    /**
+     * Unique identifier of the agent that handed the request on to the agent in `agent_id`. Present only when the request was handed to another agent. Snake_case equivalent of `ChatResponse.routedBy`.
+     */
+    routed_by?: string;
     /**
      * Type of the agent handling the request. Snake_case equivalent of `ChatResponse.agentType`.
      */
@@ -2034,7 +2062,7 @@ export type ChatStreamErrorData = unknown & {
      */
     message?: string;
     /**
-     * Machine-readable error code. Example values are `AGENT_SETUP` and `RECURSION_LIMIT`.
+     * Machine-readable error code. Example values are `AGENT_SETUP` and `RECURSION_LIMIT`. `ROUTING_FAILED` means that the request was to be handed to another agent, but no agent could be selected.
      */
     code?: string;
 };
@@ -2097,9 +2125,13 @@ export type AgentRequestResponse = {
      */
     requestId?: string;
     /**
-     * Unique identifier of the agent that triggered the request.
+     * Unique identifier of the agent that triggered the request. When the request was handed to another agent, this is the agent that answered.
      */
     triggerAgentId?: string;
+    /**
+     * Unique identifier of the agent that handed the request on to the agent in `triggerAgentId`. Present only when the request was handed to another agent.
+     */
+    routedBy?: string;
     /**
      * List of agent IDs that collaborated in this request.
      */
@@ -2134,9 +2166,13 @@ export type AgentSessionResponse = {
      */
     sessionId?: string;
     /**
-     * Unique identifier of the agent that triggered the session.
+     * Unique identifier of the agent that triggered the session. When at least one request of the session was handed to another agent, this is the agent that handed the request on, the same as in `routedBy`.
      */
     triggerAgentId?: string;
+    /**
+     * Unique identifier of the agent that handed at least one request of the session on to another agent. Present only when a request of the session was handed to another agent.
+     */
+    routedBy?: string;
     severity?: LogSeverity;
     /**
      * List of agent IDs that participated in this session.
@@ -2214,6 +2250,10 @@ export type QParamSearchBody = {
 };
 
 export type AgentFromTemplateRequest = BaseForAgentAndTemplateAndHandOff & {
+    /**
+     * Unique identifier of the agent to create. If omitted, the identifier is generated, or set to the reserved agent ID when the template has one.
+     */
+    id?: string;
     /**
      * LLM Prompt which describes how agent should work in a detailed way, which tools it could use to solve problems etc; it can contain examples and step by step guidance.
      */
@@ -2941,6 +2981,10 @@ export type PostAiAgentsChatErrors = {
      * A server-side error occurred.
      */
     500: ErrorMessage;
+    /**
+     * The request was to be handed to another agent, but no agent could be selected. The `message` field describes the failure.
+     */
+    502: ErrorMessage;
 };
 
 export type PostAiAgentsChatError = PostAiAgentsChatErrors[keyof PostAiAgentsChatErrors];
@@ -3013,6 +3057,7 @@ export type PostAiAgentsChatStreamResponses = {
      *
      * Each `data` line is a JSON object. The object shape depends on the event name and is documented by `ChatStreamEventData`:
      *
+     * * `routing` — `ChatStreamRoutingData`
      * * `token` — `ChatStreamTokenData`
      * * `thinking` — **The `thinking` event is in preview mode** - some of the features may not be fully operational yet.
      *
@@ -3221,9 +3266,9 @@ export type GetAiListTemplatesData = {
 
 export type GetAiListTemplatesErrors = {
     /**
-     * The authorization token is invalid or has expired.
+     * The request was syntactically incorrect.
      */
-    400: ErrorMessageFault;
+    400: ErrorMessage;
     /**
      * The authorization token is invalid or has expired.
      */
@@ -3353,9 +3398,9 @@ export type PostAiCloneTemplateData = {
 
 export type PostAiCloneTemplateErrors = {
     /**
-     * The authorization token is invalid or has expired.
+     * The request was syntactically incorrect.
      */
-    400: ErrorMessageFault;
+    400: ErrorMessage;
     /**
      * The authorization token is invalid or has expired.
      */
@@ -3365,9 +3410,17 @@ export type PostAiCloneTemplateErrors = {
      */
     403: ErrorMessage;
     /**
-     * Authorization scopes of the access token are not sufficient and do not match the scopes required by the endpoint.
+     * Example response
      */
     404: ErrorMessage;
+    /**
+     * There are three possible reasons:
+     * 1. Resource with given code already exists, please choose unique code for your resource
+     * 2. Optimistic locking failed. If user sends metadata/version attribute which is outdated (someone else updated resource in the time user was performing his changes). User should retrieve the latest product data and retry the request.
+     * 3. Optimistic locking failed. User did not provide metadata/version attribute in update request, but someone else updated product while it was internally handled by product service. Resending the same request can result in successful update, but the update can override recently persisted changes.
+     *
+     */
+    409: ErrorMessage;
 };
 
 export type PostAiCloneTemplateError = PostAiCloneTemplateErrors[keyof PostAiCloneTemplateErrors];
