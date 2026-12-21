@@ -195,7 +195,7 @@ export type BundledProduct = {
      */
     productId: string;
     /**
-     * Amount of bundled products. Must be a positive number.
+     * Amount of the bundled product in the bundle. Must be greater than `0`. Fractional amounts, such as `1.5`, are allowed.
      */
     amount: number;
 };
