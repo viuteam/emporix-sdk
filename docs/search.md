@@ -171,7 +171,10 @@ const page = await client.search.search(
   matches) or `{ or: [...] }` (any query matches). An array of nodes is still
   accepted as shorthand for an `or` group; the spec no longer types it since
   2026-12-09, but documents it, and `SearchInput` / `SavedSearchInput` keep
-  allowing it. `boost` belongs on a single query, not on a group. Match types:
+  allowing it. Since the 2026-12-21 spec, `and` and `or` need at least one
+  child (`minItems: 1`). The SDK does not check this, and the service's
+  answer to an empty group has not been verified against a live tenant.
+  `boost` belongs on a single query, not on a group. Match types:
   `TEXT`, `PHRASE`, `AUTOCOMPLETE`, `WILDCARD` (`*` and `?`; no fuzzy matching).
 - `filters` narrow the matches without changing the score. Operators: `EQ`,
   `NEQ`, `GT`, `GTE`, `LT`, `LTE`, `BETWEEN` (two values, inclusive), `IN`,

@@ -46,6 +46,19 @@ const result = await client.schemas.validateSchemaFile({
 });
 ```
 
+### Error bodies (since the 2026-12-21 spec)
+
+- **`404` names the missing id.** `getSchema`, `updateSchema`,
+  `updateSchemaTypes`, `references.get`, `references.update` and the custom
+  schema type lookup return `schemaId` on the error body. The spec's
+  `ErrorResponse` used to call this field `id`, and the generated type now uses
+  `schemaId`. Read it from `EmporixError.body`.
+- **`validateSchemaFile` explains a `400`.** When the file cannot be parsed,
+  `fileDetails` lists each problem as `{ message, fieldName? }`.
+  `fieldName` is set only when the problem belongs to one property.
+
+Not verified against a live tenant.
+
 ## Entity types
 
 ```ts
@@ -156,6 +169,8 @@ const results = await client.schemas.bulkPatchInstances("SHOE", [
   { id: "a", data: [{ op: "replace", path: "/mixins/size", value: 45 }] },
 ]);
 results[0]?.code; // 204 on success
+results[0]?.id;   // id of the processed instance; absent for failed items
+// a failed item's errors carry { message, field?, type? }
 await client.schemas.bulkDeleteInstances("SHOE", ["a"]);
 
 // export custom entities and their schemas, then import them elsewhere
@@ -190,6 +205,12 @@ await client.schemas.references.delete(id!);
 `DATE`, `TIME`, `DATE_TIME`, `ENUM` (`values`), `ARRAY` (`arrayType`),
 `OBJECT` (nested `attributes`), or `REFERENCE` (custom entities only). The
 optional `metadata` carries `readOnly` / `localized` / `required` / `nullable`.
+
+For an `ARRAY` of `DECIMAL`, `arrayType.precision` sets the allowed step of the
+item values (since the 2026-12-21 spec). Use `-1` for no constraint, or `0.1`,
+`0.01`, `0.001` and so on. When it is omitted for `DECIMAL` items, the
+precision is `0.01`, and it is accepted only when `arrayType.type` is `DECIMAL`.
+Not verified against a live tenant.
 
 ## Overriding the token
 

@@ -92,7 +92,17 @@ export class QuoteService {
     });
   }
 
-  /** Apply an update-op array to a quote (`PATCH /quotes/{id}`, 204). */
+  /**
+   * Apply an update-op array to a quote (`PATCH /quotes/{id}`, 204).
+   *
+   * `path` is a JSON Pointer such as `/status` or `/items/{itemId}/price`, with
+   * the real item id in place of `{itemId}`. While the quote is `IN_PROGRESS`,
+   * a customer cannot change its status (`400`, `errorCode:
+   * "QUOTE_NOT_OPEN_FOR_CUSTOMER"`) and answers the merchant with
+   * `{ op: "ADD", path: "/message", value: { value: "…" } }` instead. That op
+   * must be the only one in the request. The message shows up in `history` as
+   * an `ADD` on `/comment`. Not verified against a live tenant.
+   */
   async update(quoteId: string, update: QuoteUpdate, auth: AuthContext): Promise<void> {
     await this.ctx.http.request<void>({
       method: "PATCH",

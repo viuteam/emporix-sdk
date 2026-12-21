@@ -79,6 +79,36 @@ describe("QuoteService", () => {
     expect(Array.isArray(body)).toBe(true);
   });
 
+  it("update sends a message op and an item path with a real id verbatim, without a cast", async () => {
+    let body: unknown = null;
+    server.use(
+      http.patch(`${BASE}/quote/acme/quotes/q1`, async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const svc = new QuoteService(ctx());
+    const itemId = "2298854309b06d4c6d3cf1zfe";
+    // Compile-time guard: since the 2026-12-21 spec, `path` is `string` and
+    // `QuoteAddMessage` is part of the value union, so neither op needs `as never`.
+    await svc.update(
+      "q1",
+      [{ op: "ADD", path: "/message", value: { value: "Could you deliver before Friday?" } }],
+      auth.customer("t"),
+    );
+    expect(body).toEqual([
+      { op: "ADD", path: "/message", value: { value: "Could you deliver before Friday?" } },
+    ]);
+    await svc.update(
+      "q1",
+      [{ op: "REPLACE", path: `/items/${itemId}/price`, value: { totalNetValue: 10 } }],
+      auth.service(),
+    );
+    expect(body).toEqual([
+      { op: "REPLACE", path: `/items/${itemId}/price`, value: { totalNetValue: 10 } },
+    ]);
+  });
+
   it("send POSTs to /quotes/{id}/send without a body and resolves void on 204", async () => {
     let body: string | null = null;
     let authz: string | null = null;
