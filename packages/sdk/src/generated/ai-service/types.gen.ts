@@ -105,7 +105,9 @@ export type ExpandableTokenResponse = ExpandedTokenResponse;
  * * `teams`
  * * `search`
  *
- * The built-in file generator (type `file`) is returned only in agent responses and is not a creatable tool type. See `FileNativeToolResponse`.
+ * The built-in file generator (type `file`) is returned only in agent responses. A tool that you create with type `file` does not enable it. See `FileNativeToolResponse`.
+ *
+ * The built-in Emporix documentation tool (type `documentation`) is returned only in agent responses. A tool that you create with type `documentation` does not enable it. See `DocumentationNativeToolResponse`.
  */
 export type NativeToolType = 'slack' | 'rag_custom' | 'rag_emporix' | 'teams' | 'search';
 
@@ -492,21 +494,47 @@ export type SearchNativeToolResponse = BaseNativeTool & {
  *
  * The built-in file generator is not stored as a tool. To enable it, add the reserved ID `file_generator` to the agent's `nativeTools`. Creating a tool with the ID `file_generator` returns `400`. A tool with type `file` and any other ID does not enable file or image generation. The agent creates files and images only when the caller's token includes the `media.asset_manage` scope.
  */
-export type FileNativeToolConfig = {
-    [key: string]: never;
-};
-
 export type FileNativeToolResponse = {
     /**
      * Reserved identifier of the built-in file generator.
      */
-    id?: 'file_generator';
+    id: 'file_generator';
+    /**
+     * Name of the tool.
+     */
+    name: string;
     /**
      * For `FileNativeToolResponse`, it has to be set to `file`.
      */
-    type?: 'file';
-    config?: FileNativeToolConfig;
-    metadata?: MetadataResponse;
+    type: 'file';
+    /**
+     * An indicator whether the tool is enabled. Always `true` for the built-in file generator.
+     */
+    enabled: boolean;
+};
+
+/**
+ * The built-in Emporix documentation tool has no settings. It lets the agent search and read the Emporix documentation when it answers.
+ *
+ * The built-in Emporix documentation tool is not stored as a tool. To enable it, add the reserved ID `emporix_documentation` to the agent's `nativeTools`. Creating a tool with the ID `emporix_documentation` returns `400`. A tool with type `documentation` and any other ID does not enable the Emporix documentation tool. Unlike the built-in file generator, it does not require any extra scope in the caller's token.
+ */
+export type DocumentationNativeToolResponse = {
+    /**
+     * Reserved identifier of the built-in Emporix documentation tool.
+     */
+    id: 'emporix_documentation';
+    /**
+     * Name of the tool.
+     */
+    name: string;
+    /**
+     * For `DocumentationNativeToolResponse`, it has to be set to `documentation`.
+     */
+    type: 'documentation';
+    /**
+     * An indicator whether the tool is enabled. Always `true` for the built-in Emporix documentation tool.
+     */
+    enabled: boolean;
 };
 
 export type RagCustomNativeToolRequest = BaseNativeTool & {
@@ -559,9 +587,9 @@ export type RagEmporixNativeToolResponse = BaseNativeTool & {
 export type NativeToolsResponse = Array<SlackNativeToolResponse | RagCustomNativeToolResponse | RagEmporixNativeToolResponse | TeamsNativeToolResponse | SearchNativeToolResponse>;
 
 /**
- * List of native tools enabled for the agent. It includes the built-in file generator (`file_generator`), which is not stored as a tool.
+ * List of native tools enabled for the agent. When the agent lists their reserved IDs, it also includes the built-in file generator (`file_generator`) and the built-in Emporix documentation tool (`emporix_documentation`), which are not stored as tools.
  */
-export type AgentNativeToolsResponse = Array<SlackNativeToolResponse | RagCustomNativeToolResponse | RagEmporixNativeToolResponse | TeamsNativeToolResponse | SearchNativeToolResponse | FileNativeToolResponse>;
+export type AgentNativeToolsResponse = Array<SlackNativeToolResponse | RagCustomNativeToolResponse | RagEmporixNativeToolResponse | TeamsNativeToolResponse | SearchNativeToolResponse | FileNativeToolResponse | DocumentationNativeToolResponse>;
 
 /**
  * Represents an active agent conversation context (MS Teams channel or group chat).
@@ -897,9 +925,9 @@ export type AgentMcpServersResponse = Array<AgentMcpServerResponse>;
 export type LlmProvider = 'emporix_openai' | 'openai' | 'google' | 'anthropic' | 'self_hosted_ollama' | 'self_hosted_vllm';
 
 /**
- * Optional. Indicates which cloud LLM provider API the self-hosted endpoint is compatible with (OPENAI, GOOGLE, or ANTHROPIC). Applies when `provider` is `self_hosted_ollama` or `self_hosted_vllm`. Used to select the correct request/response conventions for that backend. Ignored for other providers.
+ * Optional. Indicates which cloud LLM provider API the self-hosted endpoint is compatible with (`openai`, `google`, or `anthropic`). Applies when `provider` is `self_hosted_ollama` or `self_hosted_vllm`. Used to select the correct request/response conventions for that backend. Ignored for other providers. Values are returned in lowercase; input is case-insensitive.
  */
-export type LlmBaseProvider = 'ANTHROPIC' | 'GOOGLE' | 'OPENAI';
+export type LlmBaseProvider = 'openai' | 'google' | 'anthropic';
 
 /**
  * LLM used by the agent. The value of `provider` determines which other properties apply: `openai`, `google` and `anthropic` require `token`; `self_hosted_ollama` and `self_hosted_vllm` require `selfHostedParams` and may set `baseProvider`.
@@ -910,9 +938,9 @@ export type LlmConfigRequest = {
      */
     model: string;
     /**
-     * Value between 0.1 and 1.0 (inclusive), in steps of 0.1. The lower value the more creative (but less stable) the model is.
+     * Value between 0.0 and 1.0 (inclusive), in steps of 0.1. The lower the value, the more deterministic and stable the output; the higher the value, the more creative and varied it is. When omitted, the default of the model provider applies.
      */
-    temperature?: 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1;
+    temperature?: 0 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1;
     /**
      * The limit of tokens which agent can burn during one request session.
      */
@@ -1003,9 +1031,9 @@ export type LlmConfigResponse = {
      */
     model: string;
     /**
-     * Value between 0.1 and 1.0 (inclusive), in steps of 0.1. The lower value the more creative (but less stable) the model is.
+     * Value between 0.0 and 1.0 (inclusive), in steps of 0.1. The lower the value, the more deterministic and stable the output; the higher the value, the more creative and varied it is. When omitted, the default of the model provider applies.
      */
-    temperature?: 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1;
+    temperature?: 0 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1;
     /**
      * The limit of tokens which agent can burn during one request session.
      */
@@ -1379,9 +1407,9 @@ export type CommerceEventsAgentTrigger = Omit<AgentTrigger, 'type'> & {
  */
 export type CommerceEventsTriggerConfig = {
     /**
-     * List of events that trigger the agent.
+     * List of Commerce Events that trigger the agent. At least one event is required. Use the event names returned by the Listing commerce events endpoint (`GET /ai-service/{tenant}/agentic/commerce-events`); other values are rejected with `400`.
      */
-    events: string;
+    events: Array<string>;
     filter?: CommerceEventTriggerFilter;
     /**
      * Optional IAM scopes used to obtain an Emporix token when the agent runs from a Commerce Event. When omitted or empty, the agent does not receive `emporix-token`. Each value must be a scope the caller is allowed to grant.

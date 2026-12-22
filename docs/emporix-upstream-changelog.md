@@ -5,6 +5,69 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-21 — quote: messages on quotes in progress; ai-service: Emporix documentation tool; tighter types in seven specs
+
+Vendored by the daily sync in viuteam/emporix-sdk#515 (ai-service, cart,
+product, quote, schema, search-service, webhook). **0 new endpoints, 0 removed,
+0 newly deprecated**, measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): ai-service
+57/57, cart 25/25, product 18/18, quote 13/13, schema 31/31, search-service
+15/15, webhook 18/18. The only uncovered operations across all specs are the
+documented exclusions. No new query parameters on any operation.
+
+Upstream, dated 2026-12-21 on <https://developer.emporix.io/changelog>:
+«Quote Service - messages on quotes in progress», «AI Service - built-in
+Emporix documentation tool» and «AI, Product, and Quote Services - more
+precise types and values in API references». The schema, search-service,
+webhook and cart changes have no changelog entry of their own; they are
+visible only in the spec.
+
+### Facade changes
+
+- **quote:** JSDoc on `quotes.update` (messages, `QUOTE_NOT_OPEN_FOR_CUSTOMER`).
+  A test sends `ADD /message` and an `/items/{id}/price` path with a real id
+  without a cast. [quote.md](./quote.md#messages-on-a-quote-in-progress-since-the-2026-12-21-spec)
+- Everything else: none. The facade types alias the generated ones.
+
+### Fields and types
+
+Arrived with the sync through the type aliases. Rows marked **narrowing** can
+break code that compiled against the previous spec:
+
+| Where | Field | Note |
+|---|---|---|
+| quote `QuoteUpdate[number].path` | `path` | `string` (was a union of literal templates like `"/items/{itemId}"`); real paths no longer need a cast |
+| quote `QuoteUpdateValues` | `QuoteAddMessage` `{ value }` | value of `ADD /message`; 1–500 characters |
+| quote `QuoteHistoryEntry` | `newValue` / `previousValue` | may be `QuoteHistoryComment` `{ employeeComment }` for `/comment` entries |
+| quote error body | `errorCode` | new value `QUOTE_NOT_OPEN_FOR_CUSTOMER` |
+| quote `QuoteItemReference` (items of `QuoteItemIds`) | `itemId` | now required |
+| ai `LlmBaseProvider` | `baseProvider` | **narrowing:** `openai` / `google` / `anthropic` (was uppercase); input is case-insensitive, responses are lowercase |
+| ai `llmConfig` (request and response) | `temperature` | `0.0` added to the allowed values |
+| ai `CommerceEventsTriggerConfig` | `events` | **narrowing:** `string[]`, at least one, unique (was `string`) |
+| ai `AgentNativeToolsResponse` | `DocumentationNativeToolResponse` | built-in `emporix_documentation` tool; `FileNativeToolResponse` is now a flat `{ id, name, type, enabled }` and `FileNativeToolConfig` is gone |
+| product `bundledProducts[].amount` | `amount` | `number` > 0, fractional allowed (was integer; same TS type) |
+| schema `ErrorResponse` | `schemaId`, `fileDetails` | **narrowing:** `id` renamed to `schemaId` on `404`; `fileDetails` on a `validateSchemaFile` `400` |
+| schema `BulkResponseEntry` | `id`, `errors[].field`, `errors[].type` | id of the processed instance; more error detail |
+| schema array attribute type | `precision` | step for `DECIMAL` array items; default `0.01` |
+| search-service `QueryNode` | `and`, `or` | `minItems: 1` (no TS change) |
+| webhook `HttpConfig` / `EventConfiguration` | `destinationUrl`, `eventType` | **narrowing:** now required; `configuration` required on create and replace |
+| cart | deprecated price fields | the existing deprecations now also mark the `allOf` members; no type change |
+
+### Behaviour
+
+- **quote: messages.** `ADD /message` works only on an `IN_PROGRESS` quote and
+  must be the only op in its request; otherwise `400`. A customer can no longer
+  change the status of an `IN_PROGRESS` quote (`400`,
+  `QUOTE_NOT_OPEN_FOR_CUSTOMER`); customer status changes need `OPEN`.
+  `REPLACE /comment` by a customer answers `403`. History reports a message
+  as `ADD /comment` with `newValue.employeeComment` and the author's `userType`.
+- **ai:** a tool created with the reserved id `emporix_documentation` answers
+  `400`. Unknown commerce event names in a trigger answer `400`.
+- **webhook:** once an event type has `eventsConfiguration` entries, its events
+  go only to those entries, not to the root `destinationUrl`.
+
+All unverified against a live tenant.
+
 ## 2026-12-18 — ai-service: requests handed to another agent
 
 Vendored by the daily sync in viuteam/emporix-sdk#513 (ai-service).

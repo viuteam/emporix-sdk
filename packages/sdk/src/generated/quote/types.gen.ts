@@ -68,6 +68,26 @@ export type QuoteItemUpdatePriceRow = {
 };
 
 /**
+ * Message to add to a quote with the `ADD` operation on the `/message` path. It is accepted only when the quote is in the `IN_PROGRESS` status.
+ */
+export type QuoteAddMessage = {
+    /**
+     * The message text. It cannot be blank and cannot be longer than 500 characters.
+     */
+    value: string;
+};
+
+/**
+ * Comment stored in a quote history entry for the `/comment` path (`ADD` for a message added with the `/message` path, or `REPLACE`). It appears only in the quote history, not in the request.
+ */
+export type QuoteHistoryComment = {
+    /**
+     * The text of the comment or of the message. The `userType` property of the history entry shows whether a customer or an employee wrote it.
+     */
+    employeeComment?: string;
+};
+
+/**
  * Quote status.
  */
 export type QuoteUpdateStatus = {
@@ -96,12 +116,15 @@ export type ErrorResponse = {
     message: string;
     details?: Array<string>;
     /**
-     * Machine-readable code of the error. Present only for the quote completeness checks, which run when the status is changed to `OPEN` or `ACCEPTED`, and when a change would leave an `OPEN` quote incomplete:
+     * Machine-readable code of the error. Present for the quote completeness checks, which run when the status is changed to `OPEN` or `ACCEPTED`, and when a change would leave an `OPEN` quote incomplete:
      * - `QUOTE_ITEMS_WITHOUT_PRICE` - an item has no price.
      * - `QUOTE_ADDRESS_MISSING` - the quote has no billing or shipping address.
      * - `QUOTE_ITEMS_WITHOUT_TAX_CLASS` - an item with an `EXTERNAL` price or product has no tax class, so the tax cannot be calculated.
+     *
+     * It is also present when a customer tries to change the status of a quote that is in the `IN_PROGRESS` status:
+     * - `QUOTE_NOT_OPEN_FOR_CUSTOMER` - the quote waits for the merchant, so the customer cannot change its status. To respond, the customer adds a message with the `add` operation on the `/message` path.
      */
-    errorCode?: 'QUOTE_ITEMS_WITHOUT_PRICE' | 'QUOTE_ADDRESS_MISSING' | 'QUOTE_ITEMS_WITHOUT_TAX_CLASS';
+    errorCode?: 'QUOTE_ITEMS_WITHOUT_PRICE' | 'QUOTE_ADDRESS_MISSING' | 'QUOTE_ITEMS_WITHOUT_TAX_CLASS' | 'QUOTE_NOT_OPEN_FOR_CUSTOMER';
 };
 
 /**
@@ -944,7 +967,7 @@ export type QuoteItemReference = {
     /**
      * ID of the item.
      */
-    itemId?: string;
+    itemId: string;
 };
 
 /**
@@ -955,13 +978,26 @@ export type QuoteUpdateRequest = Array<PatchOperation>;
 export type PatchOperation = {
     op: 'ADD' | 'REMOVE' | 'REPLACE';
     /**
-     * JSON Pointer path of the quote field to update. The `/companyName` value is deprecated; use `/legalEntityId` instead.
+     * JSON Pointer path of the quote field to update. In the forms below, replace `{itemId}` with the ID of a quote item and `{mixinsPath}` with the path inside the mixins, for example `/items/2298854309b06d4c6d3cf1zfe/price` or `/metadata/mixins/newAttributes`. Supported forms:
+     *
+     * * `/status`, `/validTo`, `/comment`, `/message`, `/billingAddressId`, `/shippingAddressId`, `/companyName`, `/legalEntityId`, `/customerId`, `/shipping`, `/restriction`, `/customerReference`, `/customerComment`
+     * * `/items`
+     * * `/items/{itemId}`
+     * * `/items/{itemId}/price`
+     * * `/items/{itemId}/mixins/{mixinsPath}`
+     * * `/items/{itemId}/metadata/mixins/{mixinsPath}`
+     * * `/items/{itemId}/product/mixins/{mixinsPath}`
+     * * `/items/{itemId}/product/metadata/mixins/{mixinsPath}`
+     * * `/mixins/{mixinsPath}`
+     * * `/metadata/mixins/{mixinsPath}`
+     *
+     * The `/companyName` value is deprecated; use `/legalEntityId` instead.
      */
-    path: '/status' | '/validTo' | '/comment' | '/billingAddressId' | '/shippingAddressId' | '/companyName' | '/legalEntityId' | '/customerId' | '/shipping' | '/restriction' | '/customerReference' | '/customerComment' | '/items' | '/items/{itemId}' | '/items/{itemId}/price' | '/items/{itemId}/mixins/{mixinsPath}' | '/items/{itemId}/metadata/mixins/{mixinsPath}' | '/items/{itemId}/product/mixins/{mixinsPath}' | '/items/{itemId}/product/metadata/mixins/{mixinsPath}' | '/mixins/{mixinsPath}' | '/metadata/{mixinsPath}';
+    path: string;
     value?: QuoteUpdateValues;
 };
 
-export type QuoteUpdateValues = QuoteItemUpdate | QuoteItemsReplaceUpdate | QuoteItemUpdatePrice | QuoteUpdateStatus | QuoteShipping | QuoteItemIds | string | {
+export type QuoteUpdateValues = QuoteItemUpdate | QuoteItemsReplaceUpdate | QuoteItemUpdatePrice | QuoteUpdateStatus | QuoteAddMessage | QuoteShipping | QuoteItemIds | string | {
     [key: string]: unknown;
 };
 
@@ -980,16 +1016,28 @@ export type QuoteHistoryEntry = {
      */
     op?: 'ADD' | 'REMOVE' | 'REPLACE' | 'CREATE';
     /**
-     * Path that indicates on which element the update has been executed.
+     * Path that indicates on which element the update has been executed. Contains the real item ID and mixins path, as sent in the update, for example `/items/2298854309b06d4c6d3cf1zfe/price`. Possible forms:
+     *
+     * * `/quote`
+     * * `/status`, `/validTo`, `/comment`, `/billingAddressId`, `/shippingAddressId`, `/companyName`, `/legalEntityId`, `/customerId`, `/shipping`, `/restriction`, `/customerReference`, `/customerComment`
+     * * `/items`
+     * * `/items/{itemId}`
+     * * `/items/{itemId}/price`
+     * * `/items/{itemId}/mixins/{mixinsPath}`
+     * * `/items/{itemId}/metadata/mixins/{mixinsPath}`
+     * * `/items/{itemId}/product/mixins/{mixinsPath}`
+     * * `/items/{itemId}/product/metadata/mixins/{mixinsPath}`
+     * * `/mixins/{mixinsPath}`
+     * * `/metadata/mixins/{mixinsPath}`
      */
-    path?: '/quote' | '/status' | '/validTo' | '/comment' | '/billingAddressId' | '/shippingAddressId' | '/companyName' | '/legalEntityId' | '/customerId' | '/shipping' | '/restriction' | '/customerReference' | '/customerComment' | '/items' | '/items/{itemId}' | '/items/{itemId}/price' | '/items/{itemId}/mixins/{mixinsPath}' | '/items/{itemId}/metadata/mixins/{mixinsPath}' | '/items/{itemId}/product/mixins/{mixinsPath}' | '/items/{itemId}/product/metadata/mixins/{mixinsPath}' | '/mixins/{mixinsPath}' | '/metadata/{mixinsPath}';
-    newValue?: QuoteUpdateValues & {
+    path?: string;
+    newValue?: (QuoteUpdateValues | QuoteHistoryComment) & {
         [key: string]: unknown;
     };
     /**
      * Value before update.
      */
-    previousValue?: QuoteUpdateValues & {
+    previousValue?: (QuoteUpdateValues | QuoteHistoryComment) & {
         [key: string]: unknown;
     };
     /**
@@ -997,11 +1045,11 @@ export type QuoteHistoryEntry = {
      */
     userId?: string;
     /**
-     * First name of the user who modified the item.
+     * First name of the user who modified the item. It can be empty for a customer other than the one the quote belongs to, when the name could not be retrieved.
      */
     userFirstName?: string;
     /**
-     * Last name of the user who modified the item.
+     * Last name of the user who modified the item. It can be empty for a customer other than the one the quote belongs to, when the name could not be retrieved.
      */
     userLastName?: string;
     userType?: 'EMPLOYEE' | 'CUSTOMER' | 'SYSTEM';
@@ -2055,7 +2103,7 @@ export type PatchQuoteUpdateQuoteErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when request does not contain sufficient scopes for given query values.
+     * Permission denied due to insufficient rights. This may happen when request does not contain sufficient scopes for given query values, or when a customer tries to change a quote of another customer or to replace the comment of a quote.
      */
     403: ErrorResponse;
     /**

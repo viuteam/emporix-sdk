@@ -34,8 +34,12 @@ const { id } = await client.quotes.create(
 // get one
 const quote = await client.quotes.get(id!, auth.customer(token));
 
-// update — the upstream update-op array (204, resolves void)
-await client.quotes.update(id!, [{ op: "status", value: "APPROVED" }] as never, auth.customer(token));
+// update — the upstream JSON-Patch-style op array (204, resolves void)
+await client.quotes.update(
+  id!,
+  [{ op: "REPLACE", path: "/status", value: { value: "ACCEPTED" } }],
+  auth.customer(token),
+);
 
 // change history
 const history = await client.quotes.history(id!, auth.customer(token));
@@ -102,6 +106,58 @@ sync; the behaviour is what to watch for:
   `cart.cart_manage_external_prices`; without one, `403`.
 - **Item id field.** Quote items in the read shape expose `itemId` (the spec
   previously documented `id`). Use `itemId` in `/items/{itemId}` patch paths.
+
+### Update paths are plain strings (since the 2026-12-21 spec)
+
+`QuoteUpdate[number]["path"]` used to be a union of literal templates such as
+`"/items/{itemId}/price"`, so a path with a real item id did not typecheck
+without a cast. The spec now types it as `string` and lists the accepted forms
+in its description, so `` `/items/${itemId}/price` `` compiles as is. The SDK
+does not validate the path; a path the service does not know answers `400`.
+
+The `op` values follow the spec (`ADD`, `REMOVE`, `REPLACE`). Unlike the
+Approval Service, the uppercase form has not been measured against a live
+tenant for quotes.
+
+### Messages on a quote in progress (since the 2026-12-21 spec)
+
+While a quote is `IN_PROGRESS` it waits for the merchant, and the customer can
+no longer change its status — not even to the same status. The way to answer
+the merchant is a message:
+
+```ts
+await client.quotes.update(
+  id!,
+  [{ op: "ADD", path: "/message", value: { value: "Could you deliver before Friday?" } }],
+  auth.customer(token),
+);
+```
+
+| Situation | Result |
+|---|---|
+| `ADD /message` on a quote not in `IN_PROGRESS` | `400` |
+| `ADD /message` together with any other op | `400` — it must be the only op of the request |
+| Blank message or more than 500 characters | `400` |
+| Customer changes the status of an `IN_PROGRESS` quote | `400` with `errorCode: "QUOTE_NOT_OPEN_FOR_CUSTOMER"` on `EmporixError.body` |
+| Customer sends `REPLACE /comment` | `403` — replacing the comment is employee-only |
+
+Customers can change the status only while the quote is `OPEN`. Both customers
+and employees can add messages.
+
+A message does not appear on the quote itself. `history` returns it as an entry
+with `op: "ADD"`, `path: "/comment"` and the text in
+`newValue.employeeComment` — the property is named that way for customer
+messages too; read the entry's `userType` (`CUSTOMER` or `EMPLOYEE`) to tell
+who wrote it. `userFirstName` / `userLastName` can be empty when the author is
+a customer other than the quote's owner whose name could not be retrieved.
+
+```ts
+const messages = (await client.quotes.history(id!, auth.customer(token))).filter(
+  (entry) => entry.op === "ADD" && entry.path === "/comment",
+);
+```
+
+Not verified against a live tenant.
 
 ## Quote reasons — `client.quotes.reasons`
 

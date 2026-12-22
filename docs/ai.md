@@ -88,6 +88,44 @@ and the update answers `400` — remove those keys from `additionalParams` in th
 same request. The SDK does not filter them for you. Not verified against a live
 tenant.
 
+### LLM and trigger values changed in the 2026-12-21 spec
+
+Three changes in the generated types. Code that compiled against the
+previous spec may stop compiling:
+
+- **`baseProvider` is lowercase.** For `self_hosted_ollama` /
+  `self_hosted_vllm`, `llmConfig.baseProvider` is now typed
+  `"openai" | "google" | "anthropic"` (was `"OPENAI" | "GOOGLE" |
+  "ANTHROPIC"`). The service accepts either case and returns lowercase, so
+  switch on the lowercase values when you read an agent.
+- **`temperature` can be `0.0`.** The allowed values are now `0.0`–`1.0` in
+  steps of `0.1`. The spec also fixes the direction of the description: lower
+  values make the output more deterministic. When `temperature` is omitted, the
+  model provider's default applies.
+- **`commerce_events` trigger `events` is an array.** It was typed as a single
+  `string`. It now takes `string[]` with at least one unique entry. Use the
+  names from `listCommerceEvents()`; any other value answers `400`.
+
+```ts
+triggers: [{ type: "commerce_events", config: { events: ["product.product-created"] } }],
+```
+
+Not verified against a live tenant.
+
+### Built-in native tools: file generator and Emporix documentation
+
+`getAgent(...).nativeTools` can contain two entries that are not stored as
+tools: the file generator (`id: "file_generator"`, `type: "file"`) and, since
+the 2026-12-21 spec, the Emporix documentation tool
+(`id: "emporix_documentation"`, `type: "documentation"`). To enable one, add its
+reserved id to the agent's `nativeTools`, for example
+`nativeTools: [{ id: "emporix_documentation" }]` in `upsertAgent`. Creating a tool with either id through
+`tools.upsert` answers `400`. A tool you create with `type: "file"` or
+`type: "documentation"` under any other id does not enable either built-in. The
+file generator only produces files when the caller's token has
+`media.asset_manage`; the documentation tool needs no extra scope. Both read
+back as `{ id, name, type, enabled: true }`. Not verified against a live tenant.
+
 ## Agentic chat
 
 Both chat endpoints **return arrays** — the SDK preserves them verbatim.

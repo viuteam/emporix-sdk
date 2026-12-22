@@ -166,61 +166,61 @@ export type Cart = BaseCart & {
      */
     feeYrnAggregate?: FeeAggregate & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     totalPrice?: Price & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     subTotalPrice?: Price & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     shipping?: Shipping & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     taxAggregate?: TaxAggregate & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     subtotalAggregate?: SubtotalAggregate & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     totalDiscount?: Price & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     itemFeesTotal?: Total & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     paymentFeesTotal?: Total & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     totalAuthorizedAmount?: Price & {
         [key: string]: unknown;
-    };
+    } & unknown;
 };
 
 /**
@@ -503,7 +503,7 @@ export type CartItemResponse = BaseCartItemResponse & {
      */
     price?: PriceRow & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * Externally calculated total line price (`unit price × quantity`). When provided, this overrides internal calculations.
      */
@@ -516,13 +516,16 @@ export type CartItemResponse = BaseCartItemResponse & {
      * Externally calculated total tax for the item line. Only allowed when `itemType = EXTERNAL`.
      */
     lineTax?: TaxValueWithQuantity;
-    couponDiscounts?: CouponDiscounts;
+    /**
+     * @deprecated
+     */
+    couponDiscounts?: CouponDiscounts & unknown;
     /**
      * @deprecated
      */
     itemPrice?: Price & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * **This field is deprecated**. Please use `calculatedPrice.price` instead.
      *
@@ -534,19 +537,19 @@ export type CartItemResponse = BaseCartItemResponse & {
      */
     fees?: FeeAggregate & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     authorizedAmount?: Price & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * @deprecated
      */
     totalDiscount?: Price & {
         [key: string]: unknown;
-    };
+    } & unknown;
     /**
      * **This field is deprecated**. Please use `calculatedPrice.fees` instead. A fee has an enum value that allows to distinguish external prices
      *

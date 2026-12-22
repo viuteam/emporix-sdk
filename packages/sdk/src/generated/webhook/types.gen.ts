@@ -49,15 +49,15 @@ export type EventConfiguration = {
     /**
      * Unique identifier of the event. Multiple entries may share the same `eventType`.
      */
-    eventType?: string;
+    eventType: string;
     /**
      * Optional secret key which could be used to sign the message. This secret is used in `HMAC SHA 256` algorithm which encrypts the payload. Then this value is encoded to `BASE256` and included in `emporix-event-signature` header of HTTP request. It has higher priority than `secretKey` on root level. Each event can have defined a separated secret key.
      */
     secretKey?: string;
     /**
-     * Destination URL where event should be sent. It has higher priority than `destinationUrl` on root level. Each event can have defined a separated destination url.
+     * Destination URL where events of this entry are sent. Required for every entry, including entries created or replaced with `PATCH`. Once an event type has entries, its events go only to the entries, not to the root `destinationUrl`.
      */
-    destinationUrl?: string;
+    destinationUrl: string;
     /**
      * List of key-value pairs which can decorate outgoing HTTP POST request as headers. The size limit for this list is `10`. It has higher priority than `headers` on root level. Each event can have defined a separated headers.
      */
@@ -98,9 +98,9 @@ export type HttpConfig = {
      */
     secretKey?: string;
     /**
-     * Destination URL where event should be sent.
+     * Destination URL for subscribed events whose event type has no entry in `eventsConfiguration`.
      */
-    destinationUrl?: string;
+    destinationUrl: string;
     /**
      * List of key-value pairs which can decorate outgoing HTTP POST request as headers. The size limit for this list is `10`.
      */
@@ -124,7 +124,7 @@ export type WebhookConfigPartialUpdate = {
      * Create/update can return `400` for a client-supplied entry id or an invalid JsonPath `filter`.
      */
     path: '/active' | '/configuration' | '/configuration/svix/apiKey' | '/configuration/http/headers' | '/configuration/http/destinationUrl' | '/configuration/http/secretKey' | '/configuration/http/eventsConfiguration' | '/configuration/http/eventsConfiguration/{eventType}' | '/configuration/http/eventsConfiguration/{eventType}/destinationUrl' | '/configuration/http/eventsConfiguration/{eventType}/secretKey' | '/configuration/http/eventsConfiguration/{eventType}/headers' | '/configuration/http/eventsConfigurationEntry' | '/configuration/http/eventsConfigurationEntry/{entryId}' | '/configuration/http/eventsConfigurationEntry/{entryId}/destinationUrl' | '/configuration/http/eventsConfigurationEntry/{entryId}/secretKey' | '/configuration/http/eventsConfigurationEntry/{entryId}/headers' | '/configuration/http/eventsConfigurationEntry/{entryId}/filter' | '/configuration/http/eventsConfigurationEntry/{entryId}/excludedFields' | '/configuration/http/eventsConfigurationEntry/{entryId}/name' | '/configuration/http/eventsConfigurationEntry/{entryId}/active';
-    value?: SvixConfig | HttpConfig | string | boolean | Array<string> | EventsConfiguration | EventConfiguration;
+    value?: SvixConfig | HttpConfig | HttpHeadersConfig | string | boolean | Array<string> | EventsConfiguration | EventConfiguration;
 };
 
 export type ConfigurationGet = {
@@ -407,7 +407,7 @@ export type WebhookConfigUpdate = {
      * Indicates which provider should be used. Determines the type of `configuration`.
      */
     provider: Provider;
-    configuration?: WebhookProviderConfiguration;
+    configuration: WebhookProviderConfiguration;
 };
 
 export type SvixSharedWebhookConfigUpdate = Omit<WebhookConfigUpdate, 'provider'> & {
@@ -438,7 +438,7 @@ export type WebhookConfigCreation = {
      */
     provider: Provider;
     code: ConfigCode;
-    configuration?: WebhookProviderConfiguration;
+    configuration: WebhookProviderConfiguration;
 };
 
 export type SvixSharedWebhookConfigCreation = Omit<WebhookConfigCreation, 'provider'> & {

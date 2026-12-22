@@ -24,11 +24,27 @@ export type ExportImportResponse = ExportImportRequest & {
 };
 
 export type ErrorResponse = {
-    id?: string | null;
+    /**
+     * ID of the schema, reference, or custom schema type that was not found. Returned with the `404` status code when one of these resources doesn't exist.
+     */
+    schemaId?: string | null;
     code: number;
     status: string;
     message: string;
     errorCode?: string | null;
+    /**
+     * Problems found in the uploaded file. Returned with the `400` status code when a provided JSON Schema file can't be parsed.
+     */
+    fileDetails?: Array<{
+        /**
+         * Description of the problem.
+         */
+        message?: string;
+        /**
+         * Name of the property in the file that the problem refers to. Returned only for problems with a specific property.
+         */
+        fieldName?: string;
+    }> | null;
     details?: Array<{
         field?: string;
         type?: string;
@@ -125,6 +141,15 @@ export type SchemaAttributeArrayType = {
      *
      */
     attributes?: Array<SchemaAttribute>;
+    /**
+     * Decimal precision for array items whose `type` is `DECIMAL`. Defines the allowed decimal step for item values.
+     * Allowed values:
+     * * `-1` – no precision constraint
+     * * a positive decimal step of the form `0.1`, `0.01`, `0.001`, and so on (`10^-n` where `n >= 1`)
+     * This property can only be provided when `type` is `DECIMAL`. If omitted for `DECIMAL` items, the default precision `0.01` is applied.
+     *
+     */
+    precision?: number;
 };
 
 export type SchemaFileAttributeArrayType = {
@@ -142,6 +167,15 @@ export type SchemaFileAttributeArrayType = {
      * Nested properties of an `OBJECT` array item.
      */
     attributes?: Array<SchemaFileAttributeResponse>;
+    /**
+     * Decimal precision for array items whose `type` is `DECIMAL`. Defines the allowed decimal step for item values.
+     * Allowed values:
+     * * `-1` – no precision constraint
+     * * a positive decimal step of the form `0.1`, `0.01`, `0.001`, and so on (`10^-n` where `n >= 1`)
+     * This property can only be provided when `type` is `DECIMAL`. If omitted for `DECIMAL` items, the default precision `0.01` is applied.
+     *
+     */
+    precision?: number;
 };
 
 /**
@@ -544,6 +578,10 @@ export type BulkResponse = Array<BulkResponseEntry>;
 
 export type BulkResponseEntry = {
     /**
+     * ID of the processed custom instance. Returned for items that were processed successfully, not for failed items.
+     */
+    id?: string;
+    /**
      * Index of the processed item, matching the item position in request body.
      */
     index?: number;
@@ -560,6 +598,14 @@ export type BulkResponseEntry = {
      */
     message?: string;
     details?: Array<{
+        /**
+         * Field that caused the error.
+         */
+        field?: string;
+        /**
+         * Type of the error.
+         */
+        type?: string;
         /**
          * Error details.
          */
@@ -1148,7 +1194,7 @@ export type GetSchemaRetrieveSchemaErrors = {
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * Given resource cannot be found. `schemaId` contains the ID from the request.
      */
     404: ErrorResponse;
 };
@@ -1223,7 +1269,7 @@ export type PutSchemaUpdateSchemaErrors = {
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * Given resource cannot be found. `schemaId` contains the ID from the request.
      */
     404: ErrorResponse;
     /**
@@ -1303,7 +1349,7 @@ export type PutSchemaUpdateSchemaTypesErrors = {
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * Given resource cannot be found. `schemaId` contains the ID from the request.
      */
     404: ErrorResponse;
 };
@@ -1347,20 +1393,9 @@ export type PostSchemaParseSchemaFileData = {
 
 export type PostSchemaParseSchemaFileErrors = {
     /**
-     * Unsupported content language provided.
+     * The file can't be parsed, or an unsupported content language was provided. When the file can't be parsed, `fileDetails` lists the problems found in the file.
      */
-    400: {
-        code?: number;
-        status?: string;
-        message?: string;
-        errorCode?: string;
-        details?: Array<{
-            field?: string;
-            type?: string;
-            message?: string;
-            moreInfo?: string;
-        }>;
-    };
+    400: ErrorResponse;
     /**
      * Given request is unauthorized - the authorization token is invalid or has expired. It usually means that the tenant from the token does not match tenant from path.
      */
@@ -1746,7 +1781,7 @@ export type GetSchemaRetrieveReferenceErrors = {
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * Given resource cannot be found. `schemaId` contains the ID from the request.
      */
     404: ErrorResponse;
 };
@@ -1829,7 +1864,7 @@ export type PutSchemaUpdateReferenceErrors = {
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * Given resource cannot be found. `schemaId` contains the ID from the request.
      */
     404: ErrorResponse;
     /**
@@ -2143,7 +2178,7 @@ export type GetSchemaRetrieveCustomSchemaTypeErrors = {
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * Given resource cannot be found. `schemaId` contains the ID from the request.
      */
     404: ErrorResponse;
 };

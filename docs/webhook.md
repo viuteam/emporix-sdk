@@ -65,6 +65,17 @@ await client.webhooks.deleteConfig(code);                  // non-active
 await client.webhooks.deleteConfig("cfg_active", { force: true }); // active
 ```
 
+### Routing per event type
+
+For an `HTTP` config, `configuration.destinationUrl` is required. Each
+`configuration.eventsConfiguration` entry needs both `eventType` and its own
+`destinationUrl`, also when you create or replace the entry with `patchConfig`.
+Once an event type has entries, its events go **only** to those entries. The
+root `destinationUrl` receives only event types without an entry. Since the
+2026-12-21 spec, the generated types mark these fields as required, and
+`configuration` is required on `createConfig` and `replaceConfig`. A call that
+compiled without them may stop compiling. Not verified against a live tenant.
+
 `secretKey` is **write-only**: `getConfig` never returns it, only
 `secretKeyExists: boolean`. Re-send `secretKey` only when rotating it.
 

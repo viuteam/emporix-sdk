@@ -26,7 +26,10 @@ empty; 30s stale-time).
 ## Variant children
 
 Emporix products have a `productType` of `BASIC`, `BUNDLE`, `PARENT_VARIANT`,
-`VARIANT` or `DYNAMIC_VARIANT`, and `Product` covers all five. Two variant models
+`VARIANT` or `DYNAMIC_VARIANT`, and `Product` covers all five. A `BUNDLE` lists
+its parts in `bundledProducts[]` as `{ productId, amount }`. `amount` must be
+greater than `0` and can be fractional, for example `1.5` (since the 2026-12-21
+spec; it was documented as an integer before). Two variant models
 exist:
 
 - a `PARENT_VARIANT` product's variants are separate `VARIANT` products that
