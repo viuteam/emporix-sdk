@@ -1,5 +1,33 @@
 # @viu/emporix-sdk
 
+## 6.4.1
+
+### Patch Changes
+
+- [#516](https://github.com/viuteam/emporix-sdk/pull/516) [`5fe80a6`](https://github.com/viuteam/emporix-sdk/commit/5fe80a6e41138bfbe7e113f851a61ee751425938) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: ai-service,cart,product,quote,schema,search-service,webhook
+
+- [#516](https://github.com/viuteam/emporix-sdk/pull/516) [`0aa6f34`](https://github.com/viuteam/emporix-sdk/commit/0aa6f34416e899e360e41bcec85b13ac27152971) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - docs(sdk): document quote messages and the type narrowings of the 2026-12-21 spec sync
+  
+  No new endpoints: every operation in the synced specs was already wrapped. The
+  sync changes types and behaviour, now documented:
+  
+  - **Quote:** `quotes.update` accepts `{ op: "ADD", path: "/message", value: { value } }`
+    to add a message to a quote in `IN_PROGRESS`. A customer can no longer change the
+    status of such a quote (`400`, `QUOTE_NOT_OPEN_FOR_CUSTOMER`). Update `path` is
+    now typed `string`, so paths with real item ids compile without a cast.
+  - **Type narrowings that can break existing code:** AI `llmConfig.baseProvider`
+    is lowercase (`"openai" | "google" | "anthropic"`), the `commerce_events`
+    trigger's `events` is a `string[]`, the Schema `404` error body names the
+    missing id `schemaId` instead of `id`, and webhook `destinationUrl` (root and
+    per event entry) plus `configuration` on create/replace are required.
+  - **New fields:** the AI built-in `emporix_documentation` native tool,
+    `temperature: 0.0`, schema `fileDetails` on `validateSchemaFile` errors,
+    bulk-result `id`, `DECIMAL` array `precision`, and fractional bundle `amount`.
+  
+  None of this has been verified against a live tenant.
+
 ## 6.4.0
 
 ### Minor Changes
