@@ -212,6 +212,47 @@ item values (since the 2026-12-21 spec). Use `-1` for no constraint, or `0.1`,
 precision is `0.01`, and it is accepted only when `arrayType.type` is `DECIMAL`.
 Not verified against a live tenant.
 
+### Text length limits (since the 2026-12-23 spec)
+
+`minLength` and `maxLength` limit the number of characters of a `TEXT` value,
+counted as Unicode code points. Both are optional integers from `0` to
+`2147483647`; omit them or send `null` for no limit.
+
+```ts
+await client.schemas.createSchema({
+  id: "productExtras",
+  name: { en: "Product extras" },
+  types: ["PRODUCT"],
+  attributes: [
+    { key: "sku", name: { en: "SKU" }, type: "TEXT", minLength: 3, maxLength: 32 },
+    // a list of text: the limits go on `arrayType` and apply to each item
+    { key: "tags", name: { en: "Tags" }, type: "ARRAY", arrayType: { type: "TEXT", maxLength: 20 } },
+  ],
+});
+```
+
+- **Only plain `TEXT`.** A limit on an `ARRAY` or `OBJECT` attribute itself is
+  rejected. For a `TEXT` attribute inside an `OBJECT`, set it on the nested
+  attribute. Localized attributes take no limits: a limit on a `TEXT`
+  attribute with `metadata.localized: true`, or anywhere inside a localized
+  `OBJECT`, answers `400`. `minLength` greater than `maxLength` answers `400`
+  too.
+- **Values outside the limits answer `400`** when an entity is created or
+  updated, for services that validate mixin values against the schema.
+- **The schema version in the entity decides.** The schema URL in an entity's
+  `metadata.mixins` pins the version its values are checked against. After
+  `updateSchema` changes a limit, entities that still point at the earlier URL
+  keep the earlier limits until you replace the URL. A custom instance created
+  or upserted without a schema URL gets the latest version of the schema
+  assigned to its type; `patchInstance` keeps the URL already stored unless
+  the patch changes it.
+- **`updateSchema` removes a limit** when you omit it or send `null`.
+- The parse endpoint (`POST /schemas/file`) reads `minLength` / `maxLength`
+  from a JSON Schema file and rejects the whole file with `400` when a limit is
+  negative, fractional or above `2147483647`.
+
+Not verified against a live tenant.
+
 ## Overriding the token
 
 All methods take an optional trailing `auth` argument (default: the `"backend"`
