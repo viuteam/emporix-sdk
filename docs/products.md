@@ -123,6 +123,14 @@ await german.currencies.updateCurrency("CHF", { name: "Schweizer Franken", metad
   writes, not on a storefront client.
 - Categories and catalogs always take maps. There the header only narrows the
   languages a payload may contain; without it, every tenant language is allowed.
+- Language codes are matched to the tenant's configured languages regardless
+  of letter case: with `de-DE` configured,
+  `Content-Language: de-de` writes the `de-DE` translation, and an existing
+  translation keeps the letter case of its stored key. Inside the maps sent
+  with `Content-Language: *`, the keys must match the configured case exactly.
+  A malformed code, or one language twice in different case (`de-DE` and
+  `de-de`), answers `400`. The spec states this for product and product
+  template writes. Not verified against a live tenant.
 - Reads are the other half. To get the maps back, read with `Accept-Language: *`
   (`client.setStorefrontContext({ language: "*" })`). A read in one language
   returns plain strings, so an editor built on it never sees the other
