@@ -974,7 +974,7 @@ export type GetCategoryTreeListCategoriesByReferenceIdData = {
     body?: never;
     headers?: {
         /**
-         * List of properties used to project and sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available (specified in tenant configuration) translations. This is also the default behaviour if the header is not set.
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
@@ -1312,7 +1312,7 @@ export type GetCategoryTreeListCategoriesData = {
     body?: never;
     headers?: {
         /**
-         * List of properties used to project and sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available (specified in tenant configuration) translations. This is also the default behaviour if the header is not set.
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
@@ -1524,7 +1524,7 @@ export type PostCategoryTreeSearchCategoriesData = {
     body?: SearchRequest;
     headers?: {
         /**
-         * List of properties used to project and sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available (specified in tenant configuration) translations. This is also the default behaviour if the header is not set.
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
@@ -1746,7 +1746,7 @@ export type GetCategoryTreeRetrieveCategoryData = {
     body?: never;
     headers?: {
         /**
-         * List of properties used to project and sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available (specified in tenant configuration) translations. This is also the default behaviour if the header is not set.
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
@@ -2058,7 +2058,7 @@ export type GetCategoryTreeRetrieveCategoryAssignmentsData = {
     body?: never;
     headers?: {
         /**
-         * List of properties used to project and sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available (specified in tenant configuration) translations. This is also the default behaviour if the header is not set.
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
@@ -2394,7 +2394,7 @@ export type GetCategoryTreeRetrieveCategoryParentsData = {
     body?: never;
     headers?: {
         /**
-         * List of properties used to project and sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available (specified in tenant configuration) translations. This is also the default behaviour if the header is not set.
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
@@ -2493,7 +2493,7 @@ export type GetCategoryTreeListSubcategoriesData = {
     body?: never;
     headers?: {
         /**
-         * List of properties used to project and sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available (specified in tenant configuration) translations. This is also the default behaviour if the header is not set.
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
