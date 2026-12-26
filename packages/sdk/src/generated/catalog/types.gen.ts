@@ -199,7 +199,7 @@ export type GetCatalogListCatalogsData = {
          */
         'X-Total-Count'?: boolean;
         /**
-         * List of properties used to sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available translations
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
@@ -362,7 +362,7 @@ export type GetCatalogListCatalogsForCategoryData = {
          */
         'X-Total-Count'?: boolean;
         /**
-         * List of properties used to sort the results, separated by commas.
+         * List of language codes acceptable for the response.
          * Possible values:
          * * `*` - each internationalized field is returned as a map containing all available translations
          * * `en`, `en,de` - each internationalized field is returned as a map containing translation specified by a header value. If translation is not supported by tenant configuration then exception is thrown. First language is the one with highest priority.
