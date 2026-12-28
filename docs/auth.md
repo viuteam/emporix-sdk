@@ -224,6 +224,24 @@ is a string from `socialLogin` and an integer from `exchangeToken` — the SDK
 normalizes both to a number. `auth.raw(jwt)` and a custom `tokenProvider`
 remain available for any flow the SDK does not model.
 
+### Signing keys from `jwks_uri` (since the 2026-12-28 spec)
+
+A `tokenExchange` config entry can carry a `jwks_uri` (it then also needs
+`issuer` and `audience`; adding it is again an Emporix-support step). Emporix
+verifies the subject token against the IdP's current signing keys, loaded from
+that address, so a key rotation no longer needs a configuration change. Two
+consequences for callers of `customers.exchangeToken`:
+
+- When the keys cannot be loaded, Emporix answers `502`. The SDK throws
+  `EmporixServerError` with `status === 502` and
+  `body.error === "token_exchange_keys_unavailable"`. The call is a `POST`,
+  so the SDK does not retry it; retrying is the caller's decision.
+- The keys are cached. A token signed with a freshly rotated key can be
+  rejected until the cache expires.
+
+Entries without `jwks_uri` behave as before and never answer this `502`.
+Unverified against a live tenant.
+
 ## Site-scoped customer accounts (`customerAccountScope: SITE`)
 
 The tenant configuration key `customerAccountScope` decides how Emporix

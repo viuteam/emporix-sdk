@@ -264,6 +264,14 @@ export class CustomerService {
    * `site_code`, and overrides it when it has one. Without a site from either
    * source, or with an unknown one, Emporix answers `400`; so does a
    * `TENANT`-scope tenant when `siteCode` is sent.
+   *
+   * A config entry with `jwks_uri` verifies the subject token against the
+   * IdP's current signing keys, loaded (and cached) from that address. When
+   * they cannot be loaded, Emporix answers with a gateway error, surfaced as
+   * `EmporixServerError` (status `502`) with `body.error ===
+   * "token_exchange_keys_unavailable"`. The request is a `POST`, so the SDK
+   * does not retry it. A token signed with a freshly rotated key can be
+   * rejected until the key cache expires.
    */
   async exchangeToken(
     input: { subjectToken: string; config?: string; siteCode?: string },
