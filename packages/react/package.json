@@ -93,7 +93,7 @@
     "@viu/emporix-sdk": "workspace:*",
     "eslint": "^9.0.0",
     "eslint-plugin-react-hooks": "^5.0.0",
-    "jsdom": "^25.0.0",
+    "jsdom": "^29.1.0",
     "msw": "^2.4.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
