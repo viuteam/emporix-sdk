@@ -992,6 +992,19 @@ export type PostCustomerExchangeAuthtokenErrors = {
      *
      */
     403: ErrorMessage;
+    /**
+     * The signing keys of the identity provider could not be loaded from the `jwks_uri` address of the selected `tokenExchange` configuration entry. The response is returned only for entries with `jwks_uri`.
+     */
+    502: {
+        /**
+         * Error code.
+         */
+        error?: string;
+        /**
+         * Description of the error.
+         */
+        message?: string;
+    };
 };
 
 export type PostCustomerExchangeAuthtokenError = PostCustomerExchangeAuthtokenErrors[keyof PostCustomerExchangeAuthtokenErrors];
