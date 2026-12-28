@@ -126,6 +126,32 @@ file generator only produces files when the caller's token has
 `media.asset_manage`; the documentation tool needs no extra scope. Both read
 back as `{ id, name, type, enabled: true }`. Not verified against a live tenant.
 
+### `requiredScopes` and commerce-event agents (since the 2026-12-24 spec)
+
+The spec now spells out how `requiredScopes` matches the caller:
+
+| Value | Matches |
+|---|---|
+| `anonymous` | every caller |
+| `customer` | a token with `ai.agentexecution_manage_own` |
+| `employee` | a **signed-in employee** with `ai.agentexecution_manage`; a service (client credentials) token does not match |
+| `integration` | a token with `ai.agentexecution_manage`, service tokens included |
+
+Since the chat methods default to the service token, an agent restricted to
+`employee` answers `403` to them. Add `integration`, or pass the employee's
+auth context.
+
+Leave `requiredScopes` empty on an agent with a `commerce_events` trigger. An
+event run is not linked to a user, so a restriction such as `employee`
+rejects it.
+
+The trigger's `eventScopes` decides what the run may do. When it is omitted or
+empty, the agent receives no `emporix-token` and its built-in domain tools keep
+their default access. When it is set, the listed scopes **replace** that
+default access, so list every scope the agent's tools need.
+
+Not verified against a live tenant.
+
 ## Agentic chat
 
 Both chat endpoints **return arrays** — the SDK preserves them verbatim.

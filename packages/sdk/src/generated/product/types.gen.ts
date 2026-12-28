@@ -240,16 +240,24 @@ export type TaxClasses = {
  */
 export type Published = boolean;
 
-export type SalePricesData = Array<SalePrice>;
-
 /**
  * Mixins of the `salePricesData`.
+ */
+export type SalePricesData = {
+    /**
+     * List of sale prices for the product.
+     */
+    salePrices?: Array<SalePrice> | null;
+};
+
+/**
+ * A single sale price of the product.
  */
 export type SalePrice = {
     /**
      * The sale price for the product.
      */
-    salePricesAmount?: number;
+    salePriceAmount: number;
     /**
      * The start date of the sale price.
      */
@@ -1367,6 +1375,26 @@ export type QuerySort = string;
  *
  */
 export type HeaderContentLanguage = string;
+
+/**
+ * The Content-Language request HTTP header defines a language or multiple languages of the request body.
+ *
+ * * If the `Content-Language` header is set to `*`, the localized fields should be provided as maps of translations, where the keys are language codes and values are the fields in their respective languages.
+ * * If the `Content-Language` header is set to a specific language, the localized fields should be provided as strings.
+ * * If the `Content-Language` header is empty, the endpoint interprets the localized fields as being provided in the default language or the languages defined in the Configuration Service.
+ *
+ * **Note**: You can provide the localized fields only in languages defined in the Configuration Service. In case the fields are provided in languages that are not defined in the Configuration Service, the request is rejected.
+ *
+ * Language codes are matched to the languages defined in the Configuration Service regardless of letter case and are resolved to the configured letter case. For example, if `de-DE` is configured, `de-de` is treated as `de-DE`. When you update a localized field, a translation that is already stored keeps the letter case of its key. For example, sending `de-de` updates the stored `de-DE` translation. If the `Content-Language` header is set to `*`, the keys in the maps of translations must match the configured letter case exactly.
+ *
+ * The request is rejected with the `400` status in the following cases:
+ * * A language code has an invalid format. A valid code is a language code of 2 or 3 letters, optionally followed by hyphen-separated subtags of 2 to 8 letters or digits, for example `en`, `en-US`, or `zh-Hant`.
+ * * A localized field contains the same language more than once in different letter case, for example both `de-DE` and `de-de`.
+ *
+ * For more information, see [Translations](https://developer.emporix.io/api-documentation/standard-practices/translations).
+ *
+ */
+export type HeaderContentLanguageTranslations = string;
 
 /**
  * The Accept-Language request HTTP header defines which languages the client is able to understand, and which locale variant is preferred. If empty, the default system language is assumed. It can be a priority list working as a fallback mechanism.

@@ -161,6 +161,11 @@ export class SchemaService {
    * Update a schema; resolves on the `204`. The upstream API requires
    * `draft.metadata.version`; a stale version yields a 409
    * (`EmporixConflictError`).
+   *
+   * Each update releases a new schema version. Entities keep being validated
+   * against the version their `metadata.mixins` URL points at, so a changed
+   * `minLength` / `maxLength` applies to an entity only once its URL is moved
+   * to the new version. Omitting a limit, or sending `null`, removes it.
    */
   async updateSchema(
     id: string,

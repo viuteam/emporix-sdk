@@ -5,6 +5,60 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-24 — schema: text length limits; ai-service: who matches `requiredScopes`; spec corrections in six more
+
+Vendored by the daily sync in viuteam/emporix-sdk#518 (ai-service, catalog,
+category, fee, price, product, schema, tax-service). **0 new endpoints, 0
+removed, 0 newly deprecated**, measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): ai-service
+57/57, catalog 7/7, category 26/26, fee 18/18, price 30/30, product 18/18,
+schema 31/31, tax-service 6/6. The only uncovered operations across all specs
+are the documented exclusions. No new query parameters on any operation.
+
+Upstream: «Schema Service: `minLength` and `maxLength` for `TEXT` attributes»,
+dated 2026-12-23 on <https://developer.emporix.io/changelog>. The ai-service
+and product changes have no changelog entry of their own; they are visible
+only in the spec.
+
+### Facade changes
+
+- **schema:** JSDoc on `schemas.updateSchema` (versioned limits).
+  [schema.md](./schema.md#text-length-limits-since-the-2026-12-23-spec)
+- Everything else: none. The facade types alias the generated ones.
+
+### Fields and types
+
+| Where | Field | Note |
+|---|---|---|
+| schema `SchemaAttribute`, `SchemaAttributeArrayType` | `minLength`, `maxLength` | `number \| null`, `0`–`2147483647`; only on non-localized `TEXT` |
+| schema parse response (`SchemaFileAttributeResponse`, `SchemaFileAttributeArrayType`) | `minLength`, `maxLength` | returned when the file sets them |
+| product `SalePricesData` / `SalePrice` | `salePrices[]`, `salePriceAmount` | the documented `salePricesData` mixin is now `{ salePrices: SalePrice[] }` (was a bare array) and `salePricesAmount` is now `salePriceAmount`, required. Not exported by the SDK and referenced by no product type, so no TypeScript change for callers |
+| product template create / update | `Content-Language` | own parameter (`HeaderContentLanguageTranslations`), example `*`; same rules |
+
+### Behaviour
+
+- **schema: text length limits.** Values outside `minLength` / `maxLength`
+  answer `400` on create or update of entities whose service validates mixin
+  values. A limit on a localized attribute, on an `ARRAY` / `OBJECT` itself, or
+  `minLength > maxLength` answers `400`. An entity is validated against the
+  schema version its `metadata.mixins` URL names, so a changed limit applies
+  only after the URL moves to the new version.
+- **ai: `requiredScopes`.** The spec now states that `employee` matches only a
+  signed-in employee with `ai.agentexecution_manage`, not a service token (it
+  previously named only the scope, so this may be a clarification rather than
+  a change); `integration` matches a
+  service token with that scope. Agents triggered by commerce events should
+  leave `requiredScopes` empty. A non-empty `eventScopes` replaces the default
+  access of the built-in domain tools. [ai.md](./ai.md#requiredscopes-and-commerce-event-agents-since-the-2026-12-24-spec)
+- **fee:** the item-fee create body was declared as `application:json`; now
+  `application/json`. The facade already sends JSON.
+- **catalog, category:** the `Accept-Language` description no longer says
+  «properties used to sort the results». Examples of `Content-Language` /
+  `Accept-Language` in catalog, category, fee, price and tax-service now show
+  a single value. No behaviour change.
+
+All unverified against a live tenant.
+
 ## 2026-12-21 — quote: messages on quotes in progress; ai-service: Emporix documentation tool; tighter types in seven specs
 
 Vendored by the daily sync in viuteam/emporix-sdk#515 (ai-service, cart,
