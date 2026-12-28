@@ -1,5 +1,23 @@
 # @viu/emporix-sdk
 
+## 6.4.2
+
+### Patch Changes
+
+- [#519](https://github.com/viuteam/emporix-sdk/pull/519) [`f3122be`](https://github.com/viuteam/emporix-sdk/commit/f3122be0f62abd3499a837bf24dd0f4f55ef3937) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: ai-service,catalog,category,fee,price,product,schema,tax-service
+
+- [#519](https://github.com/viuteam/emporix-sdk/pull/519) [`75e3f01`](https://github.com/viuteam/emporix-sdk/commit/75e3f01335271dbf3e6baad4fbcad3fc88ed9eb2) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - docs(sdk): document schema text length limits and ai requiredScopes matching of the 2026-12-24 sync
+  
+  Schema attributes of type `TEXT` (and lists of text via `arrayType`) accept
+  `minLength` and `maxLength`; the fields arrive through the generated types.
+  The JSDoc on `schemas.updateSchema` now explains that an entity keeps being
+  validated against the schema version its `metadata.mixins` URL names, so a
+  changed limit applies only once that URL moves to the new version. The AI
+  docs describe the clarified `requiredScopes` matching: `employee` does not
+  match a service token, use `integration` for that.
+
 ## 6.4.1
 
 ### Patch Changes
