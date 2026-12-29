@@ -6,7 +6,7 @@ import { HttpClient } from "../../src/core/http";
 import { DefaultTokenProvider } from "../../src/core/auth";
 import { LevelResolver } from "../../src/core/logger";
 import { MemoryLogger } from "../helpers/memory-logger";
-import { EmporixAuthError } from "../../src/core/errors";
+import { EmporixAuthError, EmporixServerError } from "../../src/core/errors";
 
 const SESSION = "sess-1";
 const server = setupServer(
@@ -48,7 +48,7 @@ beforeAll(() => server.listen());
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-function svc() {
+function svc(maxAttempts = 1) {
   const cfg = {
     tenant: "acme",
     host: "https://api.emporix.io",
@@ -61,8 +61,9 @@ function svc() {
     host: "https://api.emporix.io",
     provider: tokenProvider,
     logger,
-    retry: { maxAttempts: 1 },
+    retry: { maxAttempts },
     timeouts: { connectMs: 1000, readMs: 1000 },
+    sleep: () => Promise.resolve(),
   });
   return new CustomerService({ tenant: "acme", http: httpClient, tokenProvider, logger });
 }
@@ -301,6 +302,27 @@ describe("CustomerService", () => {
     const u = new URL(url);
     expect(u.searchParams.get("siteCode")).toBe("dealer_a");
     expect(u.searchParams.get("config")).toBe("multi");
+  });
+
+  it("exchangeToken() surfaces the jwks_uri 502 as EmporixServerError and does not retry the POST", async () => {
+    let calls = 0;
+    server.use(
+      http.post("https://api.emporix.io/customer/acme/exchangeauthtoken", () => {
+        calls += 1;
+        return HttpResponse.json(
+          {
+            error: "token_exchange_keys_unavailable",
+            message: "The signing keys of the identity provider could not be loaded.",
+          },
+          { status: 502 },
+        );
+      }),
+    );
+    const err = await svc(3).exchangeToken({ subjectToken: "jwt", config: "jwks" }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EmporixServerError);
+    expect((err as EmporixServerError).status).toBe(502);
+    expect((err as EmporixServerError).body).toMatchObject({ error: "token_exchange_keys_unavailable" });
+    expect(calls).toBe(1);
   });
 
   it("login() rejects a 200 with no access token instead of fabricating an empty session", async () => {

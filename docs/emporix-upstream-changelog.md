@@ -5,6 +5,43 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-28 — customer: token exchange with `jwks_uri`, new `502`
+
+Vendored by the daily sync in viuteam/emporix-sdk#518 (customer). **0 new
+endpoints, 0 removed, 0 newly deprecated**, measured by mapping operations on
+path literal (`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`):
+customer 21/25, the four uncovered being the documented exclusions (anonymous
+login/refresh in the auth core, `PATCH` `/me` and `/me/addresses/{addressId}`
+sent as `PUT`). No new query parameters on any operation.
+
+Upstream: «Customer Service, support for `jwks_uri` in token exchange», dated
+2026-12-28 on <https://developer.emporix.io/changelog>.
+
+### Facade changes
+
+- **customer:** JSDoc on `customers.exchangeToken` (the `502` and key caching).
+  [auth.md](./auth.md#signing-keys-from-jwks_uri-since-the-2026-12-28-spec)
+
+### Fields and types
+
+| Where | Field | Note |
+|---|---|---|
+| customer `PostCustomerExchangeAuthtokenErrors` | `502: { error?, message? }` | only error-type change; no request or response field moved |
+
+### Behaviour
+
+- **customer: `POST /customer/{tenant}/exchangeauthtoken`.** A `tokenExchange`
+  config entry can now name a `jwks_uri` (with `issuer` and `audience`, added
+  through Emporix Support). The subject token is verified against the IdP's
+  current signing keys from that address, so key rotation needs no config
+  change. If the keys cannot be loaded the call answers `502` with
+  `error: "token_exchange_keys_unavailable"` (surfaced as
+  `EmporixServerError`, not retried because it is a `POST`). Keys are cached:
+  a token signed with a newly rotated key can be rejected until the cache
+  expires. Entries without `jwks_uri` are unaffected.
+
+All unverified against a live tenant.
+
 ## 2026-12-24 — schema: text length limits; ai-service: who matches `requiredScopes`; spec corrections in six more
 
 Vendored by the daily sync in viuteam/emporix-sdk#518 (ai-service, catalog,
