@@ -1,5 +1,17 @@
 # @viu/emporix-sdk
 
+## 6.4.3
+
+### Patch Changes
+
+- [#522](https://github.com/viuteam/emporix-sdk/pull/522) [`4e1a26e`](https://github.com/viuteam/emporix-sdk/commit/4e1a26ea3280f434e368c2687e52b7bbc8b0fdb0) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - docs(sdk): document the token-exchange 502 for jwks_uri config entries
+  
+  `customers.exchangeToken` can now fail with `502` when the selected `tokenExchange` config entry uses `jwks_uri` and Emporix cannot load the identity provider's signing keys. The SDK surfaces it as `EmporixServerError` with `body.error === "token_exchange_keys_unavailable"` and does not retry it. The JSDoc and `docs/auth.md` describe the error and the signing-key cache, so a token signed with a freshly rotated key can be rejected until the cache expires. No API surface changed.
+
+- [#522](https://github.com/viuteam/emporix-sdk/pull/522) [`5bea653`](https://github.com/viuteam/emporix-sdk/commit/5bea6538405fd9bf05c0c6a5bb932053d9c3d219) Thanks [@viu-release-bot](https://github.com/apps/viu-release-bot)! - chore(sdk): sync generated types with upstream Emporix API specs
+  
+  Updated services: customer
+
 ## 6.4.2
 
 ### Patch Changes
