@@ -249,6 +249,13 @@ export type GroupCreateRequest = {
         legalEntityId?: string;
     };
     restrictions?: Restrictions;
+    /**
+     * Restrictions that limit which custom instances the group members can view and manage. A restriction applies to a user only if every group that gives them the same access to the type restricts it. Each custom entity type can appear only once in the list.
+     *
+     * You cannot set custom instance restrictions on a group that has `b2b.legalEntityId`.
+     *
+     */
+    customInstanceRestrictions?: Array<CustomInstanceRestriction> | null;
 };
 
 export type GroupUpdateRequest = {
@@ -292,6 +299,20 @@ export type GroupUpdateRequest = {
         legalEntityId?: string;
     };
     restrictions?: Restrictions;
+    /**
+     * Restrictions that limit which custom instances the group members can view and manage. A restriction applies to a user only if every group that gives them the same access to the type restricts it. Each custom entity type can appear only once in the list.
+     *
+     * * If the field is missing or `null`, the stored restrictions stay unchanged.
+     * * An empty list removes all restrictions.
+     * * A non-empty list replaces all stored restrictions.
+     *
+     * You cannot set custom instance restrictions on the following groups:
+     *
+     * * Groups whose `code` is `CUSTOMER`, `BO_USER`, `BO_MANAGER`, `BO_ADMIN`, or `SUPPORT_USER`.
+     * * Groups that have `b2b.legalEntityId`. To add `b2b.legalEntityId` to a group that has custom instance restrictions, remove the restrictions by sending an empty list in the same request.
+     *
+     */
+    customInstanceRestrictions?: Array<CustomInstanceRestriction> | null;
     /**
      * Metadata of the updated group.
      */
@@ -383,6 +404,10 @@ export type GroupsQueryDocument = {
     };
     restrictions?: Restrictions;
     /**
+     * Restrictions that limit which custom instances the group members can view and manage. A restriction applies to a user only if every group that gives them the same access to the type restricts it. The field is missing if the group has no such restrictions, or if the request is authorized only by the `iam.group_read_own` scope.
+     */
+    customInstanceRestrictions?: Array<CustomInstanceRestriction>;
+    /**
      * Custom group attributes that need to be included directly in the `mixins` object.
      */
     mixins?: {
@@ -394,6 +419,88 @@ export type GroupsQueryDocument = {
 export type Restrictions = Array<string>;
 
 /**
+ * Limits which custom instances of one custom entity type the members of a group can view and manage.
+ *
+ * **How a restriction works with scopes**
+ *
+ * * A restriction only limits access and does not grant it. The same group must also have an access control that contains a scope for reading or managing the custom instances, for example `custom.document_read` for one type or `schema.custominstance_read` for all types. Otherwise, the restriction has no effect.
+ * * A restriction applies to all scopes that the group gives for the type, including `schema.custominstance_read` and `schema.custominstance_manage`.
+ * * Some scopes give users access only to their own custom instances, for example `custom.{lowerCaseType}_read_own`. In this case, a custom instance must belong to the user and also match the restrictions that apply to the user.
+ *
+ * **How restrictions of several groups work together**
+ *
+ * If a user belongs to several groups, the widest access applies. It is determined for each custom entity type, and separately for viewing and managing. A group can give the following access for viewing:
+ *
+ * * `schema.custominstance_read` or `custom.{lowerCaseType}_read` without a restriction: all custom instances of the type.
+ * * `schema.custominstance_read` or `custom.{lowerCaseType}_read` with a restriction: the custom instances that match the restriction.
+ * * `custom.{lowerCaseType}_read_own` without a restriction: all custom instances that the user owns.
+ * * `custom.{lowerCaseType}_read_own` with a restriction: the custom instances that the user owns and that match the restriction.
+ *
+ * The same applies to managing with the `schema.custominstance_manage`, `custom.{lowerCaseType}_manage`, and `custom.{lowerCaseType}_manage_own` scopes. If several groups give the same level of access with restrictions, the user can access the custom instances that match at least one of them.
+ *
+ * The following rules apply:
+ *
+ * * If one group gives a user access to the custom instances of all owners without a restriction, the restrictions of the other groups do not limit this access. Groups that do not give access to the type have no effect.
+ * * Viewing and managing are checked separately. For example, one group allows a user to view and manage custom instances with a restriction, and another group allows the user only to view them without a restriction. The user can then view all custom instances of the type, but manage only the ones that match the restriction.
+ * * A restriction that limits what a user can view also limits what the user can manage.
+ * * A group that gives access only to own custom instances never cancels the restriction of a group that gives access to the custom instances of all owners. For example, group A has the `custom.document_read` scope and a restriction to the company code `0101`. Group B has the `custom.document_read_own` scope and no restriction. A member of both groups can view only the documents with the company code `0101`. They cannot view their own documents with other company codes.
+ * * Predefined groups cannot have custom instance restrictions, but they can give access to custom instances. By default, the group with the `BO_USER` code (**CE User** in the Management Dashboard) lets its members view all custom instances. The groups with the `BO_MANAGER` (**CE Manager**), `BO_ADMIN` (**CE Administrators**), and `SUPPORT_USER` (**Support User**) codes let their members view and manage all custom instances. The restrictions of other groups do not limit this access.
+ * * To check a specific user, see [Check which restrictions apply to a user](https://developer.emporix.io/api-documentation/api-guides/utilities/schema/schema#check-which-restrictions-apply-to-a-user).
+ *
+ * **What to check when you define a restriction**
+ *
+ * * The IAM Service does not check whether the custom entity type and the attributes exist. A restriction for a type that does not exist has no effect. A condition on an attribute that does not exist never matches, so the custom instances are not accessible through this condition.
+ * * If you change a restriction, the change applies to each group member from their next request.
+ *
+ */
+export type CustomInstanceRestriction = {
+    /**
+     * Identifier of the custom entity type.
+     */
+    type: string;
+    /**
+     * Alternative sets of conditions. A custom instance matches the restriction if it meets all conditions of at least one set.
+     */
+    anyOf: Array<{
+        /**
+         * Set of conditions. A custom instance must meet all of them.
+         */
+        allOf: Array<CustomInstanceRestrictionCondition>;
+    }>;
+};
+
+/**
+ * Compares one text attribute of the custom instance with fixed values (`in`) or with a dynamic value (`is`). Set either `in` or `is`, not both.
+ *
+ * * The whole value must match. The comparison is case-insensitive.
+ * * If the attribute is a list, one matching element is enough.
+ * * Numbers, localized texts, and missing attributes never match.
+ *
+ */
+export type CustomInstanceRestrictionCondition = {
+    field: CustomInstanceRestrictionField;
+    /**
+     * Fixed values. The attribute must have one of them. One restriction can have at most 200 values in total, counted across all its conditions. A value cannot be blank or contain control characters, such as line breaks.
+     */
+    in: Array<string>;
+} | {
+    field: CustomInstanceRestrictionField;
+    /**
+     * Dynamic value that the attribute must have. Possible values:
+     *
+     * * `CURRENT_USER` - the identifier of the user who sends the request.
+     * * `THIS_GROUP` - the identifier of the group that has the restriction.
+     *
+     */
+    is: 'CURRENT_USER' | 'THIS_GROUP';
+};
+
+/**
+ * Path of a text attribute in the mixins of the custom instance, in the format `mixins.{mixinKey}.{attributeKey}`. For a nested attribute, add more keys separated by dots. A key can contain only the letters `A-Z` and `a-z`, digits, `_`, and `-`.
+ */
+export type CustomInstanceRestrictionField = string;
+
+/**
  * Definition of user scopes
  */
 export type UserScopesResponse = {
@@ -402,7 +509,7 @@ export type UserScopesResponse = {
      */
     userId?: string;
     /**
-     * User scopes.
+     * User scopes. If `customInstanceRestrictions` of the user's groups apply to the user, the list also contains internal scopes for these restrictions. The internal scopes do not grant access. Do not use them in your integration.
      */
     scopes?: string;
     /**
@@ -764,6 +871,13 @@ export type GroupCreateRequestWritable = {
         legalEntityId?: string;
     };
     restrictions?: Restrictions;
+    /**
+     * Restrictions that limit which custom instances the group members can view and manage. A restriction applies to a user only if every group that gives them the same access to the type restricts it. Each custom entity type can appear only once in the list.
+     *
+     * You cannot set custom instance restrictions on a group that has `b2b.legalEntityId`.
+     *
+     */
+    customInstanceRestrictions?: Array<CustomInstanceRestriction> | null;
 };
 
 /**
@@ -810,6 +924,10 @@ export type GroupsQueryDocumentWritable = {
     };
     restrictions?: Restrictions;
     /**
+     * Restrictions that limit which custom instances the group members can view and manage. A restriction applies to a user only if every group that gives them the same access to the type restricts it. The field is missing if the group has no such restrictions, or if the request is authorized only by the `iam.group_read_own` scope.
+     */
+    customInstanceRestrictions?: Array<CustomInstanceRestriction>;
+    /**
      * Custom group attributes that need to be included directly in the `mixins` object.
      */
     mixins?: {
@@ -827,7 +945,7 @@ export type UserScopesResponseWritable = {
      */
     userId?: string;
     /**
-     * User scopes.
+     * User scopes. If `customInstanceRestrictions` of the user's groups apply to the user, the list also contains internal scopes for these restrictions. The internal scopes do not grant access. Do not use them in your integration.
      */
     scopes?: string;
 };
@@ -1713,14 +1831,9 @@ export type PostIamCreateUserGroupData = {
 
 export type PostIamCreateUserGroupErrors = {
     /**
-     * Unsupported content language provided.
+     * The content language is not supported, or the request body is invalid. For example, a custom instance restriction is not defined correctly.
      */
-    400: {
-        code?: number;
-        status?: string;
-        message?: string;
-        details?: Array<string>;
-    };
+    400: ErrorResponse;
     /**
      * Given request is unauthorized - the authorization token is invalid or has expired. It usually means that tenant from the token does not match tenant from path.
      */
@@ -1931,14 +2044,9 @@ export type PutIamUpdateUserGroupData = {
 
 export type PutIamUpdateUserGroupErrors = {
     /**
-     * Unsupported language provided.
+     * The content language is not supported, or the request body is invalid. For example, a custom instance restriction is not defined correctly.
      */
-    400: {
-        code?: number;
-        status?: string;
-        message?: string;
-        details?: Array<string>;
-    };
+    400: ErrorResponse;
     /**
      * Given request is unauthorized - the authorization token is invalid or has expired. It usually means that tenant from the token does not match tenant from path.
      */
@@ -1954,6 +2062,10 @@ export type PutIamUpdateUserGroupErrors = {
      * Permission denied due to insufficient rights. This may happen when request does not contain sufficient scopes for given query values.
      */
     403: ErrorResponse;
+    /**
+     * The group is not updated because `metadata.version` is not the latest version, or because another request changed the group at the same time. If the request sets `customInstanceRestrictions` or `b2b.legalEntityId`, this can happen even without `metadata.version`. Retrieve the group and send the request again.
+     */
+    409: ErrorResponse;
 };
 
 export type PutIamUpdateUserGroupError = PutIamUpdateUserGroupErrors[keyof PutIamUpdateUserGroupErrors];

@@ -304,6 +304,8 @@ export type {
   IamGroupCreate,
   IamGroupUpdate,
   IamGroupCreated,
+  IamCustomInstanceRestriction,
+  IamCustomInstanceRestrictionCondition,
   IamGroupMemberInput,
   IamGroupMemberCreated,
   IamAccessControl,

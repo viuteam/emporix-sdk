@@ -6,7 +6,7 @@ import { HttpClient } from "../../src/core/http";
 import { DefaultTokenProvider } from "../../src/core/auth";
 import { LevelResolver } from "../../src/core/logger";
 import { MemoryLogger } from "../helpers/memory-logger";
-import { EmporixAuthError, EmporixServerError } from "../../src/core/errors";
+import { EmporixAuthError, EmporixForbiddenError, EmporixServerError } from "../../src/core/errors";
 
 const SESSION = "sess-1";
 const server = setupServer(
@@ -334,6 +334,54 @@ describe("CustomerService", () => {
     await expect(svc().login({ email: "a@b.co", password: "p" })).rejects.toBeInstanceOf(
       EmporixAuthError,
     );
+  });
+
+  it("login() surfaces an inactive or on-hold customer's 403 as EmporixForbiddenError, not EmporixAuthError", async () => {
+    let hits = 0;
+    server.use(
+      http.post("https://api.emporix.io/customer/acme/login", () => {
+        hits += 1;
+        return HttpResponse.json({ code: 403, status: "Forbidden" }, { status: 403 });
+      }),
+    );
+    const err = await svc()
+      .login({ email: "a@b.co", password: "p" })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EmporixForbiddenError);
+    expect(err).not.toBeInstanceOf(EmporixAuthError);
+    expect(hits).toBe(1);
+  });
+
+  // Pins a trap the 2026-12-30 spec made visible: Emporix locks an account
+  // after too many failed logins, and a locked account now answers 401 (it
+  // used to be 403). With the default anonymous auth a 401 is
+  // treated as a stale SDK-managed token, so the SDK re-auths and replays the
+  // login — one wrong password counts twice. An explicit `anonymousToken` is
+  // caller-owned (`raw`) and is not replayed.
+  it("login() replays a wrong-password 401 once with default auth, but not with an explicit anonymousToken", async () => {
+    let hits = 0;
+    server.use(
+      http.get("https://api.emporix.io/customerlogin/auth/anonymous/refresh", () =>
+        HttpResponse.json({
+          access_token: "anon-tok-2", token_type: "Bearer", expires_in: 3599,
+          refresh_token: "anon-rt", sessionId: SESSION,
+        }),
+      ),
+      http.post("https://api.emporix.io/customer/acme/login", () => {
+        hits += 1;
+        return HttpResponse.json({ code: 401, status: "Unauthorized" }, { status: 401 });
+      }),
+    );
+    await expect(svc().login({ email: "a@b.co", password: "wrong" })).rejects.toBeInstanceOf(
+      EmporixAuthError,
+    );
+    expect(hits).toBe(2);
+
+    hits = 0;
+    await expect(
+      svc().login({ email: "a@b.co", password: "wrong" }, { anonymousToken: "anon-tok" }),
+    ).rejects.toBeInstanceOf(EmporixAuthError);
+    expect(hits).toBe(1);
   });
 
   it("refresh() rejects a 200 with no access token", async () => {

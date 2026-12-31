@@ -187,6 +187,28 @@ const page = await client.search.search(
 - Paging, `sort` and `fields` go in the query string, not the body; the SDK
   places them. Without `sort`, hits come ordered by relevance.
 
+### Custom instance restrictions (since the 2026-12-30 spec)
+
+For a custom schema type, IAM groups can limit which documents a user finds
+(`customInstanceRestrictions`, see
+[schema.md](./schema.md#custom-instance-restrictions-since-the-2026-12-30-spec)).
+The SDK's default service token is never restricted; this applies when you
+pass a user's token.
+
+- A `custom.{type}_read_own` scope returns only the caller's own instances; with
+  a restriction as well, a document has to satisfy both.
+- The first search that needs a restricted attribute starts a rebuild of the
+  index, even when the index already has the field. While it runs
+  (`status: building`), restricted users do not see the documents that depend
+  on that attribute, and `upsertIndex` / `deleteIndex` answer `409`.
+- **After the rebuild, equality, list and range filters and sorting on that
+  field are case-insensitive for every user**, including unrestricted ones and
+  service tokens, and stay so after the restriction is removed. A `sort` or an
+  `EQ` filter that relied on case can change its results without any change on
+  your side.
+
+Unverified against a live tenant.
+
 ## Saved searches
 
 A saved search stores an index, queries and filters under an id. Running it
@@ -221,6 +243,8 @@ Saving or deleting a saved search never starts an index build.
 | `search` | `403` | no read access to the documents of this type, a site-restricted scope with no values, or an own scope whose token identifies no customer or legal entity |
 | `search` | `404` | only with `searchQueryId`: no saved search with that id for this type |
 | `search` | `502` | for a custom type: the Schema Service could not confirm that the type is a custom entity |
+| `search` | `503` | the caller's custom instance restrictions cannot be checked right now, or the index is still being built. `search` is a `POST`, so the SDK does not retry it — retry yourself |
+| `upsertIndex`, `deleteIndex` | `409` | also while a restriction-triggered rebuild runs (`status: building`) |
 | `upsertSavedSearch` | `400` | an update without `metadata.version`; an `id` in the body that differs from the path |
 | `upsertIndex` | `400` | an `id` in the body that differs from the path; `metadata.version` below 1; an analyzer no field uses; a list child outside `itemFields` |
 | `upsertSavedSearch`, `upsertIndex`, `importIndexes` | `409` | a stale `metadata.version`; for an index also a job already running |

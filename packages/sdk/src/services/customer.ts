@@ -148,6 +148,19 @@ export class CustomerService {
    * Site-scoped accounts (`customerAccountScope: SITE`): pass `siteCode` to
    * select the account of that email address on that site; the returned
    * customer token then carries the site. See {@link LoginInput}.
+   *
+   * Errors: wrong credentials answer `401` (`EmporixAuthError`) with the same
+   * body whether the email is unknown, the password is wrong, the account has
+   * no password or it is temporarily locked after too many failed attempts —
+   * so a `401` never tells you whether an account exists. A correct password
+   * for an inactive or on-hold customer answers `403` (`EmporixForbiddenError`);
+   * treat that as "account unavailable", not as "wrong password".
+   *
+   * Lockout trap: with the default anonymous auth the SDK reads a `401` as a
+   * stale SDK-managed token, re-authenticates and replays the login once, so
+   * one wrong password counts as two failed attempts toward Emporix's
+   * temporary lock. Passing `opts.anonymousToken` makes the token caller-owned
+   * and the login is sent exactly once.
    */
   async login(
     creds: LoginInput,
@@ -336,7 +349,16 @@ export class CustomerService {
     });
   }
 
-  /** Changes the password. Requires customer/raw auth. */
+  /**
+   * Changes the password. Requires customer/raw auth.
+   *
+   * A wrong current password and a temporarily locked account answer `401`
+   * (`EmporixAuthError`) — the same status as an expired token. With a
+   * customer-token refresher registered (`client.setCustomerTokenRefresher`,
+   * or React's `autoRefreshCustomerToken`), the SDK therefore refreshes the
+   * token and replays the request once, so a wrong current password counts
+   * twice toward the lock.
+   */
   async changePassword(input: PasswordChangeInput, auth?: AuthContext): Promise<void> {
     await this.ctx.http.request<void>({
       method: "POST",
@@ -346,7 +368,14 @@ export class CustomerService {
     });
   }
 
-  /** Requests a password reset email. Default auth: anonymous. */
+  /**
+   * Requests a password reset email. Default auth: anonymous.
+   *
+   * Resolves on `204` even when the email has no account or the customer is
+   * inactive (no email is sent then), so success does not prove an account
+   * exists. Emporix no longer answers `404` here; do not branch on
+   * `EmporixNotFoundError`.
+   */
   async requestPasswordReset(
     input: PasswordResetRequestInput,
     auth: AuthContext = { kind: "anonymous" },
