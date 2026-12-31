@@ -56,6 +56,8 @@ export type IndexField = {
     autocomplete?: 'PREFIX' | 'NGRAM';
     /**
      * Indexes the field for equality, list, range, existence, and sort. Required for number, boolean, and date fields.
+     *
+     * Equality, list, and range filters and sorting are case-sensitive by default. If a custom instance restriction of a user group uses the field, they become case-insensitive after the index is rebuilt. This applies to all users, including users without restrictions. They stay case-insensitive after the restriction is removed.
      */
     exact?: boolean;
     /**
@@ -766,6 +768,10 @@ export type PostSearchTenantTypeErrors = {
      * For a type other than `customer` or `legal-entity`, the Schema Service could not confirm that the type is a custom entity.
      */
     502: ErrorMessage;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment, or the search index is still being built and cannot be searched yet. Send the request again later.
+     */
+    503: ErrorMessage;
 };
 
 export type PostSearchTenantTypeError = PostSearchTenantTypeErrors[keyof PostSearchTenantTypeErrors];
