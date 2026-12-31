@@ -285,6 +285,47 @@ other services enforce it:
 - **errors to expect**: signup and login answer `503` when Emporix cannot read
   the scope configuration or the site settings. Retry those later.
 
+## Login and password status codes (since the 2026-12-30 spec)
+
+Emporix changed the status codes of the login and password calls so a response
+no longer reveals whether an account exists. If your storefront branches on
+the old codes, update it:
+
+| Call | Case | Before | Now | SDK error |
+|---|---|---|---|---|
+| `customers.login` | unknown email, wrong password | `401` | `401` (same body for all cases) | `EmporixAuthError` |
+| `customers.login` | account temporarily locked after too many failed attempts | `403` | `401` | `EmporixAuthError` |
+| `customers.login` | account without a password | `400` | `401` | `EmporixAuthError` |
+| `customers.login` | correct password, customer inactive or on hold | `403` | `403` | `EmporixForbiddenError` |
+| `customers.changePassword` | locked account / account without a password | `403` / `400` | `401` | `EmporixAuthError` |
+| `customers.changePassword` | wrong current password | — | `401` (now documented) | `EmporixAuthError` |
+| `customers.requestPasswordReset` | unknown email | `404` | `204` (no email sent) | — resolves |
+| `customers.requestPasswordReset` | inactive customer | `403` | `204` (no email sent) | — resolves |
+
+On a login form, show one message for every `401` and a separate "account
+unavailable" message for `403`.
+
+**A wrong password can count twice.** `customers.login` defaults to anonymous
+auth, which the SDK manages: it reads a `401` as a stale anonymous token,
+re-authenticates and replays the request once. Since Emporix answers wrong
+credentials and a locked account with `401` too, one failed attempt reaches the
+server twice and brings the temporary lock closer. Pass the anonymous token
+yourself — it is then caller-owned and sent exactly once:
+
+```ts
+const anon = await client.customers.anonymous();
+const session = await client.customers.login(
+  { email, password },
+  { anonymousToken: anon.accessToken },
+);
+```
+
+The same applies to `customers.changePassword` when a customer-token refresher
+is registered (`client.setCustomerTokenRefresher`, or React's
+`autoRefreshCustomerToken`): a wrong current password triggers a refresh and a
+replay. Unverified against a live tenant; the replay itself is pinned by a unit
+test.
+
 ## Inspecting a token you did not mint
 
 `customers.validateToken(auth)` asks the tenant what a customer token actually

@@ -159,6 +159,83 @@ Checked against a live tenant (2026-10-21), and not spelled out in the spec:
   `Content-Language: *`. Set `contentLanguage: "*"` on the client that does the
   writes (see `EmporixConfig.contentLanguage`); without it the API answers 400.
 
+## Custom instance restrictions (since the 2026-12-30 spec)
+
+An IAM user group can now limit which instances of a type its members see and
+change, through `customInstanceRestrictions` on the group (see
+[IAM group restrictions](#defining-restrictions-on-an-iam-group) below). This
+**does not touch the SDK's default**: `client.schemas` uses a service token,
+and service tokens are never restricted — only their scopes apply. It matters
+when you pass a user's token (`auth.customer(token)` or `raw`).
+
+For a restricted user:
+
+| Call | Effect |
+|---|---|
+| `listInstances`, `listAllInstances`, `searchInstances` | only matching instances; `totalCount` counts only those |
+| `getInstance` | `404` (`EmporixNotFoundError`) for an instance the user cannot view, or that has another owner under a `_read_own` scope |
+| `createInstance`, `replaceInstance`, `patchInstance`, `deleteInstance` | nothing is written; `403` (`EmporixForbiddenError`) if the user can view the instance, `404` if not. For a new instance the submitted values decide; for an update the **stored** values do, so an update can move an instance out of the user's reach |
+| `deleteInstance` on an id that does not exist | still `204` |
+| `bulk*Instances` | `207`; refused items carry `code` `403` or `404` by the same rule, the rest are processed |
+| any of the above | `503` (`EmporixServerError`) when the restrictions cannot be checked right now — retry later. The SDK retries `GET`, `PUT` and `DELETE` on its own; `POST` and `PATCH` (including `searchInstances` and `bulkCreateInstances`) it does not |
+| references | a reference to an instance the user cannot view stays as `{ id }`; with `expand` it gets `expandStatus: FAILURE`. Single create, upsert and patch validate references by default and answer `400` for such a reference — a patch validates every reference of the instance, not just the changed ones |
+
+Audit logs and media assets linked to an instance are not restricted.
+
+`patchInstance` and `replaceInstance` can also answer `409` when another
+request changed the instance concurrently, not only on a stale
+`metadata.version`. Re-read and retry.
+
+### `validateReferences` is not exposed
+
+The spec has a `validateReferences` query parameter on the seven instance
+writes: default `true` on `createInstance`, `replaceInstance` and
+`patchInstance`, default `false` on `bulkCreateInstances`,
+`bulkUpsertInstances` and `bulkPatchInstances` (the bulk patch default was
+documented as `true` until this spec). The SDK does not send it on any of
+them, so the server default always applies. Adding it would mean a new
+options parameter before `auth` on seven methods; that is a separate,
+deliberate API change.
+
+### Defining restrictions on an IAM group
+
+```ts
+import type { IamCustomInstanceRestriction } from "@viu/emporix-sdk";
+
+const restriction: IamCustomInstanceRestriction = {
+  type: "DOCUMENT",
+  anyOf: [
+    { allOf: [{ field: "mixins.document.companyCode", in: ["0101", "0102"] }] },
+    { allOf: [{ field: "mixins.document.approverId", is: "CURRENT_USER" }] },
+  ],
+};
+
+await client.iam.groups.create(
+  {
+    name: { en: "Document approvers" },
+    accessControls: [accessControlId], // must grant a custom.document_* or schema.custominstance_* scope
+    userType: "EMPLOYEE",
+    customInstanceRestrictions: [restriction],
+  },
+  auth,
+);
+```
+
+| Trap | Detail |
+|---|---|
+| A restriction never grants access | the same group needs an access control with a read or manage scope for the type |
+| Widest access wins | one group with access to the type and no restriction cancels the other groups' restrictions, separately for viewing and managing. A `_read_own` group never cancels a restriction from an all-owners group |
+| Predefined groups | `BO_USER` (view all), `BO_MANAGER`, `BO_ADMIN`, `SUPPORT_USER` (view and manage all) cannot be restricted and override restrictions elsewhere |
+| `groups.update` semantics | missing or `null` keeps the stored restrictions, `[]` removes them, a list replaces them |
+| Legal entities | a group with `b2b.legalEntityId` cannot be restricted; send `customInstanceRestrictions: []` in the same update that adds a legal entity |
+| No existence check | IAM does not check the type or the attribute; a restriction on an unknown type has no effect, a condition on an unknown attribute never matches |
+| Matching | text only, whole value, case-insensitive; one list element is enough; numbers, localized texts and missing attributes never match |
+| `409` on update | possible even without `metadata.version` when the body sets restrictions or `b2b.legalEntityId` |
+| Scopes | `iam.groups.create` and `update` need `iam.group_manage` (the spec listed `iam.group_read` before). A user's scope list can now contain internal restriction scopes; they grant nothing, do not rely on them |
+| Search | restricted fields become case-insensitive for every user once the index is rebuilt; see [search.md](./search.md#custom-instance-restrictions-since-the-2026-12-30-spec) |
+
+All unverified against a live tenant.
+
 ## Bulk, export and import
 
 ```ts

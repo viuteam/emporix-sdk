@@ -149,6 +149,11 @@ export class IamService {
         auth,
         ...(query ? { query } : {}),
       }),
+    /**
+     * Create a group. Needs `iam.group_manage`. A `400` covers both an
+     * unsupported `Content-Language` and an invalid `customInstanceRestrictions`
+     * entry (see {@link IamGroupCreate}).
+     */
     create: async (input: IamGroupCreate, auth: AuthContext): Promise<IamGroupCreated> =>
       this.ctx.http.request<IamGroupCreated>({
         method: "POST",
@@ -162,6 +167,13 @@ export class IamService {
         path: `${this.base()}/groups/${groupId}`,
         auth,
       }),
+    /**
+     * Replace a group (`PUT`). Needs `iam.group_manage`. Answers `409`
+     * (`EmporixConflictError`) on a stale `metadata.version` or a concurrent
+     * change — and, when the body sets `customInstanceRestrictions` or
+     * `b2b.legalEntityId`, even without `metadata.version`. Re-read the group
+     * and retry. Restriction semantics: {@link IamGroupUpdate}.
+     */
     update: async (groupId: string, input: IamGroupUpdate, auth: AuthContext): Promise<void> => {
       await this.ctx.http.request<void>({
         method: "PUT",

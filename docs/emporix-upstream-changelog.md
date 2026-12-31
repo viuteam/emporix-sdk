@@ -5,6 +5,88 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-30 — iam, schema, search-service: custom instance restrictions; customer: login and password status codes
+
+Vendored by the daily sync in viuteam/emporix-sdk#524 (customer, iam,
+import-service, schema, search-service). **0 new endpoints, 0 removed, 0
+newly deprecated**, measured by mapping operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`): customer 21/25,
+iam 33/34, import-service 30/30, schema 31/31, search-service 15/15. The only
+uncovered operations across all specs are the documented exclusions. One query
+parameter default changed (see Behaviour); no new query parameters.
+
+Upstream, both dated 2026-12-30 on <https://developer.emporix.io/changelog>:
+«IAM, Schema, and Search Services - custom instance restrictions for user
+groups» and «Customer Service - new status codes for login and password
+requests». The import-service change only rewrites examples (`invoice` →
+`document`).
+
+### Facade changes
+
+- **iam:** new type aliases `IamCustomInstanceRestriction` and
+  `IamCustomInstanceRestrictionCondition`; JSDoc on `IamGroup`,
+  `IamGroupCreate`, `IamGroupUpdate`, `iam.groups.create` and
+  `iam.groups.update`.
+  [schema.md](./schema.md#defining-restrictions-on-an-iam-group)
+- **customer:** JSDoc on `customers.login`, `changePassword` and
+  `requestPasswordReset`, plus two unit tests: the login `403` maps to
+  `EmporixForbiddenError`, and a wrong-password `401` is replayed once under
+  default anonymous auth. [auth.md](./auth.md#login-and-password-status-codes-since-the-2026-12-30-spec)
+- **schema, search-service:** docs only.
+  [schema.md](./schema.md#custom-instance-restrictions-since-the-2026-12-30-spec),
+  [search.md](./search.md#custom-instance-restrictions-since-the-2026-12-30-spec)
+
+### Fields and types
+
+| Where | Field | Note |
+|---|---|---|
+| iam `GroupCreateRequest`, `GroupUpdateRequest` | `customInstanceRestrictions` | `CustomInstanceRestriction[] \| null`; on update `null`/missing keeps, `[]` clears |
+| iam `GroupsQueryDocument` (`IamGroup`) | `customInstanceRestrictions` | missing when none, or when read with only `iam.group_read_own` |
+| iam | `CustomInstanceRestriction`, `CustomInstanceRestrictionCondition`, `CustomInstanceRestrictionField` | new schemas; condition is `in: string[]` or `is: "CURRENT_USER" \| "THIS_GROUP"` |
+| customer `PostCustomerAuthenticateCustomerErrors` | `403` added | inactive or on-hold customer with the correct password |
+| customer `PostCustomerRequestResetPasswordErrors` | `404` removed | unknown email now `204` |
+| search-service `search` errors | `503` added | restrictions unavailable or index building |
+| schema instance operations | `403`/`404`/`409`/`503` error types | new response components; no request or response body field changed |
+
+### Behaviour
+
+- **customer: login and password status codes.** A locked account and an
+  account without a password now answer `401` on login and password change
+  (previously `403` and `400`); all wrong-credential cases share one `401`
+  body. An inactive or on-hold customer with the correct password still gets
+  `403`. `POST …/password/reset` answers `204` for an unknown email (was
+  `404`) and for an inactive customer (was `403`), and sends no email then.
+- **SDK consequence, pre-existing but now costly:** `customers.login` with the
+  default anonymous auth replays a `401` once after re-authenticating, so a
+  wrong password counts twice toward the new temporary lock; passing
+  `opts.anonymousToken` avoids it. `changePassword` behaves the same way when a
+  customer-token refresher is registered. Documented and pinned by a test, not
+  changed — changing the core `401` handling is its own decision.
+- **iam: `customInstanceRestrictions` on groups.** Limit which custom instances
+  of a type group members can view and manage; widest access wins per type,
+  separately for viewing and managing; predefined groups cannot be restricted;
+  incompatible with `b2b.legalEntityId`. `PUT /groups/{groupId}` can answer
+  `409` without `metadata.version` when the body sets restrictions or a legal
+  entity. `POST /groups` and `PUT /groups/{groupId}` now list
+  `iam.group_manage` (was `iam.group_read`, a spec defect). A user's scope
+  list can contain internal restriction scopes that grant nothing.
+- **schema: restricted users.** Lists and counts only contain viewable
+  instances; single reads answer `404` for invisible ones; writes answer `403`
+  (viewable) or `404` (not viewable) and change nothing; `DELETE` of a
+  missing id stays `204`; bulk writes report per item in the `207`; `503` when
+  restrictions cannot be checked. Service tokens — the SDK default — are not
+  restricted.
+- **schema: `validateReferences` default on bulk patch** is now documented as
+  `false` (was `true`), matching bulk create and upsert. The SDK sends
+  `validateReferences` on none of the seven instance writes, so the server
+  default always applies — a pre-existing gap, left for a deliberate
+  signature change.
+- **search-service:** restricted fields become case-insensitive for filters
+  and sorting for **all** users after the automatic rebuild, and stay so; `503`
+  while restrictions cannot be checked or the index builds.
+
+All unverified against a live tenant.
+
 ## 2026-12-28 — customer: token exchange with `jwks_uri`, new `502`
 
 Vendored by the daily sync in viuteam/emporix-sdk#518 (customer). **0 new
