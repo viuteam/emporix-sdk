@@ -642,7 +642,7 @@ export type BulkResponseEntry = {
      */
     index?: number;
     /**
-     * HTTP Status Code.
+     * HTTP Status Code. If the restrictions of the user's groups do not allow the user to manage the custom instance, the code is `403` if the user can view it, and `404` if they cannot.
      */
     code?: number;
     /**
@@ -2486,9 +2486,13 @@ export type GetSchemaRetrieveCustomInstancesErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The access token does not contain a scope that is required to view custom instances of this type.
      */
     403: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type GetSchemaRetrieveCustomInstancesError = GetSchemaRetrieveCustomInstancesErrors[keyof GetSchemaRetrieveCustomInstancesErrors];
@@ -2559,13 +2563,29 @@ export type PostSchemaCreateCustomInstanceErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The user is not allowed to manage the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The request does not contain a sufficient scope.
+     * * The user can manage only their own custom instances, and the custom instance has a different owner.
+     * * The user can view the custom instance, but the custom instance restrictions of the user's groups do not allow the user to manage it. For a new custom instance, the submitted values decide this.
      */
     403: ErrorResponse;
+    /**
+     * The user cannot access the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The custom instance restrictions of the user's groups do not allow the request, and the user cannot view the custom instance.
+     * * The user can view only their own custom instances, and the custom instance to retrieve has a different owner.
+     * * The custom instance to retrieve or patch does not exist.
+     */
+    404: ErrorResponse;
     /**
      * Conflict.
      */
     409: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type PostSchemaCreateCustomInstanceError = PostSchemaCreateCustomInstanceErrors[keyof PostSchemaCreateCustomInstanceErrors];
@@ -2616,9 +2636,25 @@ export type DeleteSchemaRemoveCustomInstanceErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The user is not allowed to manage the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The request does not contain a sufficient scope.
+     * * The user can manage only their own custom instances, and the custom instance has a different owner.
+     * * The user can view the custom instance, but the custom instance restrictions of the user's groups do not allow the user to manage it. For a new custom instance, the submitted values decide this.
      */
     403: ErrorResponse;
+    /**
+     * The user cannot access the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The custom instance restrictions of the user's groups do not allow the request, and the user cannot view the custom instance.
+     * * The user can view only their own custom instances, and the custom instance to retrieve has a different owner.
+     * * The custom instance to retrieve or patch does not exist.
+     */
+    404: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type DeleteSchemaRemoveCustomInstanceError = DeleteSchemaRemoveCustomInstanceErrors[keyof DeleteSchemaRemoveCustomInstanceErrors];
@@ -2708,13 +2744,21 @@ export type GetSchemaRetrieveCustomInstanceErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The access token does not contain a scope that is required to view custom instances of this type.
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * The user cannot access the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The custom instance restrictions of the user's groups do not allow the request, and the user cannot view the custom instance.
+     * * The user can view only their own custom instances, and the custom instance to retrieve has a different owner.
+     * * The custom instance to retrieve or patch does not exist.
      */
     404: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type GetSchemaRetrieveCustomInstanceError = GetSchemaRetrieveCustomInstanceErrors[keyof GetSchemaRetrieveCustomInstanceErrors];
@@ -2789,13 +2833,29 @@ export type PatchSchemaPatchCustomInstanceErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The user is not allowed to manage the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The request does not contain a sufficient scope.
+     * * The user can manage only their own custom instances, and the custom instance has a different owner.
+     * * The user can view the custom instance, but the custom instance restrictions of the user's groups do not allow the user to manage it. For a new custom instance, the submitted values decide this.
      */
     403: ErrorResponse;
     /**
-     * Given resource cannot be found.
+     * The user cannot access the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The custom instance restrictions of the user's groups do not allow the request, and the user cannot view the custom instance.
+     * * The user can view only their own custom instances, and the custom instance to retrieve has a different owner.
+     * * The custom instance to retrieve or patch does not exist.
      */
     404: ErrorResponse;
+    /**
+     * Conflict. Another request changed the custom instance in the meantime. Retrieve it and send the patch again.
+     */
+    409: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type PatchSchemaPatchCustomInstanceError = PatchSchemaPatchCustomInstanceErrors[keyof PatchSchemaPatchCustomInstanceErrors];
@@ -2873,13 +2933,29 @@ export type PutSchemaUpsertCustomInstanceErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The user is not allowed to manage the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The request does not contain a sufficient scope.
+     * * The user can manage only their own custom instances, and the custom instance has a different owner.
+     * * The user can view the custom instance, but the custom instance restrictions of the user's groups do not allow the user to manage it. For a new custom instance, the submitted values decide this.
      */
     403: ErrorResponse;
     /**
-     * Conflict.
+     * The user cannot access the custom instance. Nothing is created, changed, or deleted. The following reasons are possible:
+     *
+     * * The custom instance restrictions of the user's groups do not allow the request, and the user cannot view the custom instance.
+     * * The user can view only their own custom instances, and the custom instance to retrieve has a different owner.
+     * * The custom instance to retrieve or patch does not exist.
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict. Another request changed the custom instance in the meantime, or `metadata.version` is not the latest version. Retrieve the custom instance and send the request again.
      */
     409: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type PutSchemaUpsertCustomInstanceError = PutSchemaUpsertCustomInstanceErrors[keyof PutSchemaUpsertCustomInstanceErrors];
@@ -3022,9 +3098,13 @@ export type PostSchemaSearchCustomInstancesErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The access token does not contain a scope that is required to view custom instances of this type.
      */
     403: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type PostSchemaSearchCustomInstancesError = PostSchemaSearchCustomInstancesErrors[keyof PostSchemaSearchCustomInstancesErrors];
@@ -3071,9 +3151,13 @@ export type DeleteSchemaCreateCustomInstancesBulkErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The access token does not contain a scope that is required to manage custom instances of this type. If only individual items are refused, the request returns `207` instead.
      */
     403: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type DeleteSchemaCreateCustomInstancesBulkError = DeleteSchemaCreateCustomInstancesBulkErrors[keyof DeleteSchemaCreateCustomInstancesBulkErrors];
@@ -3147,9 +3231,13 @@ export type PatchSchemaBulkPatchCustomInstancesErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The access token does not contain a scope that is required to manage custom instances of this type. If only individual items are refused, the request returns `207` instead.
      */
     403: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type PatchSchemaBulkPatchCustomInstancesError = PatchSchemaBulkPatchCustomInstancesErrors[keyof PatchSchemaBulkPatchCustomInstancesErrors];
@@ -3202,9 +3290,13 @@ export type PostSchemaCreateCustomInstancesBulkErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The access token does not contain a scope that is required to manage custom instances of this type. If only individual items are refused, the request returns `207` instead.
      */
     403: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type PostSchemaCreateCustomInstancesBulkError = PostSchemaCreateCustomInstancesBulkErrors[keyof PostSchemaCreateCustomInstancesBulkErrors];
@@ -3257,9 +3349,13 @@ export type PutSchemaCreateCustomInstancesBulkErrors = {
         };
     };
     /**
-     * Permission denied due to insufficient rights. This may happen when the request does not contain sufficient scopes for the given query values.
+     * The access token does not contain a scope that is required to manage custom instances of this type. If only individual items are refused, the request returns `207` instead.
      */
     403: ErrorResponse;
+    /**
+     * The custom instance restrictions of the user's groups cannot be checked at the moment. Send the request again later.
+     */
+    503: ErrorResponse;
 };
 
 export type PutSchemaCreateCustomInstancesBulkError = PutSchemaCreateCustomInstancesBulkErrors[keyof PutSchemaCreateCustomInstancesBulkErrors];
