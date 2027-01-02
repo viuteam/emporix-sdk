@@ -403,7 +403,7 @@ export type ImportStream = {
         /**
          * `TOMBSTONE` only. The explicit name of the source record that lists deleted IDs. Omit this
          * property when the name can be derived from the imported record by adding a prefix or suffix —
-         * for example, `invoice_deleted` for an `invoice` stream. Specify it when the deletion record
+         * for example, `document_deleted` for a `document` stream. Specify it when the deletion record
          * does not follow that naming convention.
          */
         record?: string;
@@ -453,7 +453,7 @@ export type ImportStream = {
      * * `recordsPath` – the element that repeats once per record. Use a dotted path below the root
      * element, for example `CD` for `<CATALOG><CD>` or `channel.item` for an RSS feed, or an absolute
      * path that starts with `/` and names the root element, for example `/CATALOG/CD`. A path that
-     * names only the root element, such as `/Invoice`, reads the whole document as one record. An
+     * names only the root element, such as `/Document`, reads the whole document as one record. An
      * enabled stream created or edited in the Import Tool always stores a path, chosen from the
      * elements of the connection's sample file, so every file is read the same way. A stream without
      * a path detects the element from each file. If the path matches nothing in a
@@ -1889,7 +1889,7 @@ export type ImportStreamWritable = {
         /**
          * `TOMBSTONE` only. The explicit name of the source record that lists deleted IDs. Omit this
          * property when the name can be derived from the imported record by adding a prefix or suffix —
-         * for example, `invoice_deleted` for an `invoice` stream. Specify it when the deletion record
+         * for example, `document_deleted` for a `document` stream. Specify it when the deletion record
          * does not follow that naming convention.
          */
         record?: string;
@@ -1939,7 +1939,7 @@ export type ImportStreamWritable = {
      * * `recordsPath` – the element that repeats once per record. Use a dotted path below the root
      * element, for example `CD` for `<CATALOG><CD>` or `channel.item` for an RSS feed, or an absolute
      * path that starts with `/` and names the root element, for example `/CATALOG/CD`. A path that
-     * names only the root element, such as `/Invoice`, reads the whole document as one record. An
+     * names only the root element, such as `/Document`, reads the whole document as one record. An
      * enabled stream created or edited in the Import Tool always stores a path, chosen from the
      * elements of the connection's sample file, so every file is read the same way. A stream without
      * a path detects the element from each file. If the path matches nothing in a

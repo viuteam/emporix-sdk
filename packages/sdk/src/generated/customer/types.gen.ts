@@ -773,6 +773,10 @@ export type PostCustomerAuthenticateCustomerErrors = {
         };
     };
     /**
+     * The password is correct, but the customer is inactive or on hold.
+     */
+    403: ErrorMessage;
+    /**
      * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
      */
     503: ErrorMessage;
@@ -1719,10 +1723,6 @@ export type PostCustomerRequestResetPasswordErrors = {
      *
      */
     403: ErrorMessage;
-    /**
-     * No customer account exists for the email address. In `SITE` scope, no account exists for the email address on the site named in `site`.
-     */
-    404: ErrorMessage;
     /**
      * The tenant configuration `customerAccountScope` or the site settings cannot be read. Retry the request later.
      */
